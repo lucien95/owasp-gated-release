@@ -2,7 +2,7 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
-## 2026-11-17 to 2026-11-18: Session 3, Chapter 1 Steps 1 to 3b
+## 2026-11-17 to 2026-11-18: Session 3, Chapter 1 Steps 1 to 3c
 
 **Goal:** Build the vulnerable expense-claims API one slice at a time, planting each flaw on purpose.
 
@@ -11,7 +11,8 @@ One entry per working session, newest first. What we set out to do, what happene
 - Step 2: PostgreSQL 18 in Docker Compose (bound to `127.0.0.1` only), `users` and `claims` tables, seed data; planted A04 (unsalted MD5 passwords)
 - Step 3a: login and `/auth/me` with JWTs; planted A04 (hard-coded signing key), A07 (no token expiry), A10 (token check fails open)
 - Step 3b: submit, list and view claims; planted A05 (SQL injection), A01 (any user reads any claim), A02 (debug mode leaks stack traces)
-- 11 tests pass against the real database, none of them hostile: every flaw ships green
+- Step 3c: approve, pay and import; planted A06 (a manager approves his own claim), A08 (`pickle.loads` on uploads: code execution), A09 (no audit record of approvals or payments)
+- 16 tests pass against the real database, none of them hostile: every flaw ships green
 
 **Decisions**
 - [ADR-0006](adr/0006-vulnerable-and-hardened-as-side-by-side-folders.md): vulnerable and hardened apps live side by side in `apps/`
@@ -25,7 +26,10 @@ One entry per working session, newest first. What we set out to do, what happene
 - Gitleaks flagged a saved login response holding a real, non-expiring token; the signature was redacted instead of bypassing the hook
 - `uvicorn` could not bind port 8000 because the previous server was still running old code; found with `lsof -P -i :8000`
 
-**Next:** Step 3c (approve, pay, import: A06, A08, A09), then the container image (A03), then attack every flaw by hand on camera.
+**What was found**
+- The threat model v0.1 lists no business-logic threats, so it missed the self-approval flaw (A06). Recorded on the Chapter 1 page; an app-logic section is due in a later revision.
+
+**Next:** the container image (A03) and running it in kind, then a recorded code tour, then attack every flaw by hand on camera.
 
 ## 2026-10-22: Session 2, Chapter 0 built
 

@@ -4,3 +4,8 @@ uvicorn==0.54.0
 sqlalchemy==2.1.6
 psycopg[binary]==3.3.6
 pyjwt==2.15.1
+# PLANTED FLAW (A03:2025 Software Supply Chain Failures): an old release with
+# published vulnerabilities (fixed in 2.32.0 and later). It was added for a
+# receipt-download feature that was dropped; nobody removed it, so it still
+# ships in every image.
+requests==2.31.0

@@ -371,7 +371,71 @@ Evidence:
 
   ![Swagger UI for version 0.4.0, showing POST /claims/import, POST /claims/{claim_id}/approve and POST /claims/{claim_id}/pay alongside the earlier claims endpoints](../evidence/ch-01/01-03c-swagger-workflow.png)
 
-4. Package it as a container and run it in the cluster (*planned*)
+### Step 4: Package it as a container and run it in the cluster
+
+This step is built in two parts:
+
+| Part | What | Flaw planted |
+| --- | --- | --- |
+| **4a** | Build a container image and run it next to the database | A03 a dependency with published vulnerabilities |
+| 4b | Run the image and its own PostgreSQL inside the kind cluster | none new (*planned*) |
+
+#### Step 4a: Build the image
+
+Why: so far the app has run from your laptop's Python. A cluster cannot use that. It runs **images**: a sealed package of the app plus everything it needs. Every scanner, signature and admission policy in later chapters acts on this image, so this is the artifact the whole pipeline protects.
+
+**Concepts**
+
+- **Image vs container.** An image is the packaged, read-only template; a container is one running copy of it. On GCP terms, it is the difference between a machine image and a VM booted from it, except an image holds one app, not a whole operating system install, and starts in about a second.
+- **Dockerfile.** The recipe for an image, read top to bottom. Each instruction makes a **layer**; Docker caches layers and reuses any whose inputs have not changed. That is why the dependency list is copied and installed *before* the code: a code change then rebuilds in seconds.
+- **Base image.** The `FROM` line. Everything in it (Debian packages, Python itself) ships inside your image, with its own vulnerabilities. You inherit what you build on.
+- **Dependencies you did not choose.** `requirements.txt` pins 6 packages, but installing them brings in more than 20, such as `urllib3`, `certifi` and `starlette`. Those *transitive* dependencies are not pinned at all, so two builds a month apart can contain different code. Chapter 3 adds a lock file and an SBOM (a list of everything inside the image) to make this visible.
+- **Container networking.** Inside a container, `127.0.0.1` means *the container itself*, not your Mac. So the app cannot reach the database at `127.0.0.1:5432` any more. Instead the container joins the database's Docker network, where the database is reachable by its service name, `db`. Kubernetes works the same way: services find each other by name.
+
+**The files**
+
+| File | What changed |
+| --- | --- |
+| [`Dockerfile`](../../apps/vulnerable/Dockerfile) | New: the image recipe, every line commented |
+| [`.dockerignore`](../../apps/vulnerable/.dockerignore) | New: keeps the virtual environment, tests and caches out of the image |
+| `requirements.txt` | Adds `requests==2.31.0`, **one planted flaw** |
+
+**The planted flaw**, marked `PLANTED FLAW` in `requirements.txt`:
+
+| OWASP 2025 | What is wrong | Realistic reason it slipped in | What an attacker can do |
+| --- | --- | --- | --- |
+| A03 Software Supply Chain Failures | `requests` is pinned to 2.31.0, a release with published vulnerabilities, including [CVE-2024-35195](https://osv.dev/vulnerability/CVE-2024-35195) (certificate checks can stay switched off for a host) and [CVE-2024-47081](https://osv.dev/vulnerability/CVE-2024-47081) (saved credentials can leak to the wrong server) | Added for a receipt-download feature that was later dropped; nobody removed the dependency | Depends on how the library is used. Here the app never calls it, which raises a real question for Chapter 3: does a vulnerability matter in code that never runs? |
+
+**Not planted, but worth seeing now.** Three weaknesses in this Dockerfile are ordinary defaults that most tutorials copy, and later chapters deal with each: the container runs as `root` (Chapter 4 refuses it), the base image is a moving tag, `python:3.12-slim`, which points at different contents over time (Chapter 3 pins it), and nothing records what is inside the image (Chapter 3 adds the SBOM).
+
+**Run it.** From the repository root, with Docker Desktop running and the database from Step 2 still up (`docker compose ps` in `apps/vulnerable` shows `db` running):
+
+```bash
+pwd
+docker build -t claims-api:vulnerable apps/vulnerable 2>&1 | tee docs/evidence/ch-01/01-04a-build.txt
+docker image ls claims-api 2>&1 | tee docs/evidence/ch-01/01-04a-image.txt
+docker run -d --rm --name claims-api --network vulnerable_default -p 127.0.0.1:8088:8000 -e DATABASE_URL=postgresql+psycopg://claims:local-dev-only@db:5432/claims claims-api:vulnerable
+curl -s http://localhost:8088/health | tee docs/evidence/ch-01/01-04a-health.txt
+docker exec claims-api sh -c 'whoami; pip show requests | grep -E "^(Name|Version):"' 2>&1 | tee docs/evidence/ch-01/01-04a-inside.txt
+docker stop claims-api
+```
+
+What each `docker run` option does: `-d` runs it in the background; `--rm` deletes the container when it stops; `--name` gives it a name to use in later commands; `--network vulnerable_default` joins the database's network; `-p 127.0.0.1:8088:8000` forwards port 8088 on your Mac to port 8000 in the container. 8088 avoids two common collisions: a local `uvicorn` on 8000, and other development tools that often hold 8080 (on the machine this was written on, a Java process did). If 8088 is taken too, find the owner with `lsof -P -i :8088` and pick another free port; only the left-hand number changes; `-e` sets an environment variable, here the database address using the name `db`.
+
+Expected: the build ends with `naming to docker.io/library/claims-api:vulnerable`; the health check returns `{"status":"ok"}`; inside the container, `whoami` prints `root` and `pip show` prints `Version: 2.31.0`.
+
+Evidence:
+
+- The image built ([raw build log](../evidence/ch-01/01-04a-build.txt)) and is **318 MB** ([raw](../evidence/ch-01/01-04a-image.txt)) for an app of a few hundred lines. Most of that is the Debian base, Python and packages the app never uses at run time, and every one of them is something a scanner can flag. Chapter 3 compares it with a minimal image.
+- The containerised app answered on the forwarded port and reached the database by name ([raw](../evidence/ch-01/01-04a-health.txt)): `{"status":"ok"}`.
+- Inside the container ([raw](../evidence/ch-01/01-04a-inside.txt)): `whoami` prints `root`, and the planted dependency is there, `requests` version `2.31.0`.
+
+**What went wrong the first time** (kept, because you may hit it too):
+
+1. **Port 8080 was already taken** (`bind: address already in use`). `lsof -P -i :8080` showed a Java process that had nothing to do with this project. The fix was to choose a free port on the Mac side, not to stop a process nobody here started.
+2. **`The container name "/claims-api" is already in use`.** The first `docker run` on the new port had already worked; the command had simply been pasted twice. `docker ps -a --filter name=claims-api` showed it `Up`, with the port forwarded. Check the current state before fixing anything.
+3. **`BrokenPipeError` after `pip show ... | head -2`.** `head` exits after two lines and closes the pipe while `pip` is still writing. Harmless, but noisy in evidence; `grep` reads everything and keeps only the lines asked for.
+
 5. Attack it by hand: ten OWASP categories (*planned*)
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)

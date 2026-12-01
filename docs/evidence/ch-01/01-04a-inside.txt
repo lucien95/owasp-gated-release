@@ -1,0 +1,3 @@
+root
+Name: requests
+Version: 2.31.0
