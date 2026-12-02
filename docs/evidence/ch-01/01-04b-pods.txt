@@ -1,0 +1,7 @@
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES
+pod/claims-api-b569944c8-cmj7j   1/1     Running   0          55s   10.244.2.2   owasp-gated-release-worker2   <none>           <none>
+pod/db-b5c676d68-c6ttb           1/1     Running   0          55s   10.244.1.2   owasp-gated-release-worker    <none>           <none>
+
+NAME                 TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/claims-api   ClusterIP   10.96.91.10   <none>        8000/TCP   55s   app=claims-api
+service/db           ClusterIP   10.96.75.67   <none>        5432/TCP   55s   app=db

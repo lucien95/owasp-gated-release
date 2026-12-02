@@ -1,0 +1,5 @@
+namespace/claims-vulnerable created
+deployment.apps/db created
+service/db created
+deployment.apps/claims-api created
+service/claims-api created

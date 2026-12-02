@@ -1,0 +1,43 @@
+# PostgreSQL for the vulnerable app, inside the cluster.
+# Lab only: no volume, so the data is lost whenever this pod is replaced.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: claims-vulnerable
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db                 # this Deployment manages pods carrying this label
+  template:                   # the pod to create
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: claims
+            - name: POSTGRES_USER
+              value: claims
+            - name: POSTGRES_PASSWORD
+              value: local-dev-only   # in plain text in Git; Chapter 4 moves it into a Secret
+---
+# A Service gives the pods a stable name and address. Other pods reach the
+# database as "db" (or db.claims-vulnerable.svc), whatever pod is behind it today.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: claims-vulnerable
+spec:
+  selector:
+    app: db                   # send traffic to pods with this label
+  ports:
+    - port: 5432
+      targetPort: 5432

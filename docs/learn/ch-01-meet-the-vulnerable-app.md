@@ -378,7 +378,7 @@ This step is built in two parts:
 | Part | What | Flaw planted |
 | --- | --- | --- |
 | **4a** | Build a container image and run it next to the database | A03 a dependency with published vulnerabilities |
-| 4b | Run the image and its own PostgreSQL inside the kind cluster | none new (*planned*) |
+| **4b** | Run the image and its own PostgreSQL inside the kind cluster | none new |
 
 #### Step 4a: Build the image
 
@@ -435,6 +435,72 @@ Evidence:
 1. **Port 8080 was already taken** (`bind: address already in use`). `lsof -P -i :8080` showed a Java process that had nothing to do with this project. The fix was to choose a free port on the Mac side, not to stop a process nobody here started.
 2. **`The container name "/claims-api" is already in use`.** The first `docker run` on the new port had already worked; the command had simply been pasted twice. `docker ps -a --filter name=claims-api` showed it `Up`, with the port forwarded. Check the current state before fixing anything.
 3. **`BrokenPipeError` after `pip show ... | head -2`.** `head` exits after two lines and closes the pipe while `pip` is still writing. Harmless, but noisy in evidence; `grep` reads everything and keeps only the lines asked for.
+
+#### Step 4b: Run it in the cluster
+
+Why: the release gate this project builds decides what may run *in the cluster*. So the vulnerable app has to run there first, exactly as an ordinary team would deploy it, before anything starts saying no.
+
+**Concepts**
+
+- **Pod, Deployment, Service.** A **pod** is one or more containers running together. A **Deployment** keeps the requested number of pods running and replaces any that die. A **Service** gives those pods one stable name and address, because pods come and go with new addresses. In GCP terms: a Deployment is like a managed instance group, and a Service is like the internal load balancer in front of it.
+- **Labels and selectors.** Nothing is wired together by name. The Deployment stamps `app: db` on its pods, and the Service sends traffic to whatever pods carry `app: db`. Change a label and traffic silently stops; that is the first thing to check when a Service has no backends.
+- **Service discovery.** Inside the namespace, the database is reachable as `db`, the Service's name. That is why the app's database address, `...@db:5432/claims`, is the same as in Step 4a: Docker networks and Kubernetes Services both resolve names.
+- **Getting the image in.** The cluster's nodes cannot see images on your Mac. `kind load docker-image` copies the image into every node, and `imagePullPolicy: Never` tells Kubernetes not to look for it in a registry. Chapter 5 replaces this with a real registry and signed images.
+- **Order matters.** `kubectl apply -f <folder>` reads files in alphabetical order, and the namespace must exist before anything is created in it. That is the only reason the files are numbered `00-`, `10-`, `20-`.
+- **Always name the cluster.** Every command below says `--context kind-owasp-gated-release`. If your `kubeconfig` also holds work or cloud clusters, a command without it goes to whichever cluster happens to be current. Naming the target every time is a cheap habit that prevents an expensive mistake.
+
+**The files**, in [`infrastructure/k8s/vulnerable/`](../../infrastructure/k8s/vulnerable/), every line commented:
+
+| File | What it creates |
+| --- | --- |
+| `00-namespace.yaml` | The `claims-vulnerable` namespace |
+| `10-db.yaml` | A PostgreSQL Deployment and its `db` Service |
+| `20-api.yaml` | The API Deployment, using the Step 4a image, and its `claims-api` Service |
+
+The manifests pass schema validation (`kubeconform -strict`) and the Gitleaks scan. Gitleaks does not notice the database password written in plain text in both files, for the same reason it missed `"changeme"` in Step 3a.
+
+**No new flaw is planted, but these manifests are the kind Chapter 4 exists to refuse.** As an ordinary first deployment, they have: the database password in plain text in Git; containers running as `root`; no CPU or memory limits, so one pod can starve the node; no readiness check, so traffic can arrive before the app (or the database) is ready; no NetworkPolicy, so every pod can reach the database; and a database with no volume, so a restart loses everything. Each becomes a rule, a refusal and a fix later. They are listed here so that nobody mistakes them for good practice.
+
+**Until Chapter 6, you apply changes by hand.** [ADR-0004](../adr/0004-separate-application-and-platform-pipelines.md) makes Argo CD the only thing that changes the cluster. Argo CD arrives in Chapter 6; until then, `kubectl apply` stands in for it, and this page says so rather than pretend otherwise.
+
+**Run it.** From the repository root, with the cluster up (`make status` shows three `Ready` nodes):
+
+```bash
+pwd
+kind load docker-image claims-api:vulnerable --name owasp-gated-release 2>&1 | tee docs/evidence/ch-01/01-04b-kind-load.txt
+kubectl apply -f infrastructure/k8s/vulnerable --context kind-owasp-gated-release 2>&1 | tee docs/evidence/ch-01/01-04b-apply.txt
+kubectl rollout status deploy/db -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
+kubectl rollout status deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
+kubectl get pods,services -n claims-vulnerable -o wide --context kind-owasp-gated-release 2>&1 | tee docs/evidence/ch-01/01-04b-pods.txt
+kubectl exec deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release -- python -m app.seed 2>&1 | tee docs/evidence/ch-01/01-04b-seed.txt
+```
+
+If the seed fails with `connection refused`, PostgreSQL inside its pod was not ready yet: wait ten seconds and run the last command again. The pod reported "running" because its *container* had started, not because the database inside it could take connections. Telling those two apart is exactly what a readiness probe is for, and the lack of one is on the list above.
+
+Then, in a **second terminal**, open a tunnel from your Mac to the Service. It runs until you stop it with `Ctrl + C`:
+
+```bash
+kubectl port-forward svc/claims-api 8088:8000 -n claims-vulnerable --context kind-owasp-gated-release
+```
+
+Back in the first terminal, prove the app answers and can read the cluster's database by logging in. The second command prints only the *names* of the fields in the response, so no token ends up in the evidence (Step 3a explains why that matters):
+
+```bash
+curl -s http://localhost:8088/health | tee docs/evidence/ch-01/01-04b-health.txt
+curl -s -X POST http://localhost:8088/auth/login -H "Content-Type: application/json" -d '{"username": "alice", "password": "alice123"}' | python3 -c "import json,sys; print(sorted(json.load(sys.stdin)))" | tee docs/evidence/ch-01/01-04b-login.txt
+```
+
+Expected: `kind load` reports the image loading onto all three nodes; `apply` reports one namespace, two deployments and two services `created`; both rollouts finish; `get` shows two pods `Running` on worker nodes; the seed prints `Seeded 3 users and 3 claims.`; health returns `{"status":"ok"}`; the login prints `['access_token', 'token_type']`.
+
+Evidence:
+
+- `kind load` copied the image onto all three nodes ([raw](../evidence/ch-01/01-04b-kind-load.txt)). The ID it reports, `sha256:77a14138af88...`, is the same ID `docker image ls` showed in Step 4a ([raw](../evidence/ch-01/01-04a-image.txt)): the cluster runs exactly the image that was built, byte for byte. Chapter 5 turns that check into a signature.
+- `apply` created the namespace, two Deployments and two Services ([raw](../evidence/ch-01/01-04b-apply.txt)).
+- Both pods are `Running`, and on **different nodes**: the API on `worker2`, the database on `worker` ([raw](../evidence/ch-01/01-04b-pods.txt)). Each Service's `SELECTOR` column shows the label that connects it to its pod. So every database call crosses from one node to another through the `db` Service, and the app never needs to know where the database is.
+- The seed ran inside the API pod against the cluster's database ([raw](../evidence/ch-01/01-04b-seed.txt)): `Seeded 3 users and 3 claims.`
+- Through the port-forward, health answered ([raw](../evidence/ch-01/01-04b-health.txt)) and alice logged in ([raw](../evidence/ch-01/01-04b-login.txt)), which proves the round trip Mac → Service → API pod → `db` Service → database pod.
+
+The vulnerable app now runs in the cluster with all eleven planted flaws, and nothing stopped it. That is the starting point the rest of the project changes.
 
 5. Attack it by hand: ten OWASP categories (*planned*)
 6. Add a basic pipeline that stays green anyway (*planned*)

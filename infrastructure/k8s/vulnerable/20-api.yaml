@@ -1,0 +1,39 @@
+# The vulnerable Expense Claims API, running the image built in Step 4a.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claims-api
+  namespace: claims-vulnerable
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: claims-api
+  template:
+    metadata:
+      labels:
+        app: claims-api
+    spec:
+      containers:
+        - name: api
+          image: claims-api:vulnerable
+          # The image was copied into the cluster with "kind load"; there is no
+          # registry to pull from yet, so never try to download it.
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: postgresql+psycopg://claims:local-dev-only@db:5432/claims
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: claims-api
+  namespace: claims-vulnerable
+spec:
+  selector:
+    app: claims-api
+  ports:
+    - port: 8000
+      targetPort: 8000

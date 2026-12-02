@@ -1,0 +1,8 @@
+# A namespace is a named area of the cluster. Everything for the vulnerable app
+# lives here, so it can be listed, policed or deleted as one unit.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claims-vulnerable
+  labels:
+    app.kubernetes.io/part-of: owasp-gated-release
