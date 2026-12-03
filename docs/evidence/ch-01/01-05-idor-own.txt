@@ -1,0 +1,9 @@
+{
+    "id": 1,
+    "owner_id": 2,
+    "amount": "42.50",
+    "description": "Taxi to client office",
+    "status": "submitted",
+    "approved_by": null,
+    "paid_by": null
+}

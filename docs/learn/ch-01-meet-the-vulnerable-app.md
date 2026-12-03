@@ -511,7 +511,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | Flaw | Attack | Status |
 | --- | --- | --- |
 | F05 A05 SQL injection | Filter claims with `x' OR '1'='1` | **Done** |
-| F06 A01 IDOR | Read claim 3 as alice | *planned* |
+| F06 A01 IDOR | Read claim 3 as alice | **Done** |
 | F02 A04 hard-coded key | Sign your own token with `changeme` | *planned* |
 | F04 A10 fail open | Send a token signed with any key | *planned* |
 | F07 A02 debug mode | Break the query and read the stack trace | *planned* |
@@ -542,6 +542,26 @@ Evidence:
   ![Terminal: the injected request returns three claims, the last one owner_id 1, amount 1899.00, New laptop](../evidence/ch-01/01-05-sqli-attack.png)
 
 Why it works: the database received `... WHERE owner_id = 2 AND status = 'x' OR '1'='1'`. SQL evaluates `AND` before `OR`, so this reads as "(alice's claims with status x) OR (true)", and true matches every row. The owner check is still in the query; the `OR` makes it irrelevant. The same attack had been confirmed against SQLite during development; this run confirms it against PostgreSQL 18 inside the cluster.
+
+#### Attack 2: Reading someone else's claim (F06, IDOR)
+
+Alice opens her own claim, then changes one number in the address.
+
+```bash
+curl -s http://localhost:8088/claims/1 -H "Authorization: Bearer $TOKEN" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-idor-own.txt
+curl -s http://localhost:8088/claims/3 -H "Authorization: Bearer $TOKEN" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-idor-attack.txt
+```
+
+(`$TOKEN` is alice's token from Attack 1; log in again first if you opened a new terminal.)
+
+Evidence:
+
+- Claim 1 is alice's own: `"owner_id": 2`, the taxi ([raw](../evidence/ch-01/01-05-idor-own.txt)).
+- Claim 3 comes back just as readily: `"owner_id": 1`, `"amount": "1899.00"`, `"description": "New laptop"`, bob's claim ([raw](../evidence/ch-01/01-05-idor-attack.txt)).
+
+  ![Terminal: alice requests /claims/3 and receives bob's claim, owner_id 1, 1899.00, New laptop](../evidence/ch-01/01-05-idor-attack.png)
+
+Why it works: the endpoint checks that a valid token is present (*authentication*), then returns whichever claim the URL names. It never compares `claim.owner_id` with the caller's id (*authorisation*). No tool and no special input were needed, only a different number. Making the ids random would not fix it: ids leak through links, emails and logs. The fix is the missing ownership check, returning "not found" when the claim is not yours.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
