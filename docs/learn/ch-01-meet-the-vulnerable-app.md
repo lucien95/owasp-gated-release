@@ -512,7 +512,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | --- | --- | --- |
 | F05 A05 SQL injection | Filter claims with `x' OR '1'='1` | **Done** |
 | F06 A01 IDOR | Read claim 3 as alice | **Done** |
-| F02 A04 hard-coded key | Sign your own token with `changeme` | *planned* |
+| F02 A04 hard-coded key | Sign your own token with `changeme` | **Done** |
 | F04 A10 fail open | Send a token signed with any key | *planned* |
 | F07 A02 debug mode | Break the query and read the stack trace | *planned* |
 | F03 A07 no expiry | Show the token has no `exp` | *planned* |
@@ -562,6 +562,27 @@ Evidence:
   ![Terminal: alice requests /claims/3 and receives bob's claim, owner_id 1, 1899.00, New laptop](../evidence/ch-01/01-05-idor-attack.png)
 
 Why it works: the endpoint checks that a valid token is present (*authentication*), then returns whichever claim the URL names. It never compares `claim.owner_id` with the caller's id (*authorisation*). No tool and no special input were needed, only a different number. Making the ids random would not fix it: ids leak through links, emails and logs. The fix is the missing ownership check, returning "not found" when the claim is not yours.
+
+#### Attack 3: Forging a login token (F02, hard-coded key)
+
+Alice asks the app who she is, then writes her own token with the signing key from the source code and asks again.
+
+```bash
+curl -s http://localhost:8088/auth/me -H "Authorization: Bearer $TOKEN" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-forge-real.txt
+FORGED=$(apps/vulnerable/.venv/bin/python -W ignore -c "import jwt; print(jwt.encode({'sub': '3', 'role': 'finance'}, 'changeme', algorithm='HS256'))")
+curl -s http://localhost:8088/auth/me -H "Authorization: Bearer $FORGED" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-forge-attack.txt
+```
+
+The second command uses the project's own Python (from the virtual environment), which has the PyJWT library. `jwt.encode` builds a token containing whatever claims you choose and signs it with the key you give it. `-W ignore` hides PyJWT's warning that the key is too short: the A04 flaw complaining about itself.
+
+Evidence:
+
+- With her real token, the app says `"username": "alice"`, `"role": "employee"` ([raw](../evidence/ch-01/01-05-forge-real.txt)).
+- With the forged token, it says `"username": "carol"`, `"role": "finance"` ([raw](../evidence/ch-01/01-05-forge-attack.txt)). No password for carol was used, and no login happened.
+
+  ![Terminal: /auth/me returns alice, employee, with the real token, then carol, finance, with a token signed using "changeme"](../evidence/ch-01/01-05-forge-attack.png)
+
+Why it works: a signed token proves only that whoever made it held the key. With the key published in the source code, anyone can make a token the app cannot tell from a real one, for any user and any role. Finance is the role that pays claims and imports files, which is why this flaw reappears in the attacks on F08 and F10. The fix is a long random key kept out of the code (injected at run time from a secret store) and rotated if it ever leaks.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
