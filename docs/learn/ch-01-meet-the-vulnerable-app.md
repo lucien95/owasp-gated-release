@@ -513,7 +513,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | F05 A05 SQL injection | Filter claims with `x' OR '1'='1` | **Done** |
 | F06 A01 IDOR | Read claim 3 as alice | **Done** |
 | F02 A04 hard-coded key | Sign your own token with `changeme` | **Done** |
-| F04 A10 fail open | Send a token signed with any key | *planned* |
+| F04 A10 fail open | Send a token signed with any key | **Done** |
 | F07 A02 debug mode | Break the query and read the stack trace | *planned* |
 | F03 A07 no expiry | Show the token has no `exp` | *planned* |
 | F01 A04 MD5 | Look up a stored hash | *planned* |
@@ -583,6 +583,21 @@ Evidence:
   ![Terminal: /auth/me returns alice, employee, with the real token, then carol, finance, with a token signed using "changeme"](../evidence/ch-01/01-05-forge-attack.png)
 
 Why it works: a signed token proves only that whoever made it held the key. With the key published in the source code, anyone can make a token the app cannot tell from a real one, for any user and any role. Finance is the role that pays claims and imports files, which is why this flaw reappears in the attacks on F08 and F10. The fix is a long random key kept out of the code (injected at run time from a secret store) and rotated if it ever leaks.
+
+#### Attack 4: A token signed with the wrong key (F04, failing open)
+
+Attack 3 needed the real key. This one does not: the token is signed with a key that is simply wrong.
+
+```bash
+BADSIG=$(apps/vulnerable/.venv/bin/python -W ignore -c "import jwt; print(jwt.encode({'sub': '1', 'role': 'manager'}, 'not-the-key', algorithm='HS256'))")
+curl -s http://localhost:8088/auth/me -H "Authorization: Bearer $BADSIG" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-failopen.txt
+```
+
+Evidence: the app answers `"username": "bob"`, `"role": "manager"` ([raw](../evidence/ch-01/01-05-failopen.txt)).
+
+![Terminal: a token signed with "not-the-key" is accepted by /auth/me as bob, manager](../evidence/ch-01/01-05-failopen.png)
+
+Why it works: the signature check runs and fails, and the `except` branch in `read_token` then decodes the token again *without* checking the signature. A check that says yes when it fails is called failing open. This is a separate flaw from F02: fixing the hard-coded key would not stop this attack, and fixing this branch would not stop attack 3. Each is enough on its own, which is why both have to be fixed. The fix here is to fail closed: a failed check ends in `401 Unauthorized`, with no fallback.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
