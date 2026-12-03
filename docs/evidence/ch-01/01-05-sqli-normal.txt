@@ -1,0 +1,16 @@
+[
+    {
+        "id": 1,
+        "owner_id": 2,
+        "amount": "42.50",
+        "description": "Taxi to client office",
+        "status": "submitted"
+    },
+    {
+        "id": 2,
+        "owner_id": 2,
+        "amount": "640.00",
+        "description": "Conference hotel, 2 nights",
+        "status": "approved"
+    }
+]

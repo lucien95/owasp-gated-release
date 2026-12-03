@@ -2,6 +2,31 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
+## 2026-12-01 to 2026-12-03: Session 4, Chapter 1 Steps 4a to 5 (first attack)
+
+**Goal:** Package the vulnerable app, run it in the cluster, record the code tour, and start attacking.
+
+**Done**
+- Step 4a: container image (`claims-api:vulnerable`, 318 MB); planted A03 (`requests==2.31.0`, published CVEs); the container runs as `root` and reaches the database by name
+- Step 4b: the image and its own PostgreSQL running in `kind` (namespace `claims-vulnerable`); the API and the database landed on different nodes and talk through the `db` Service
+- Code tour recorded (kept outside Git): every planted flaw explained in its file, in order
+- Step 5, attack 1: SQL injection confirmed against PostgreSQL in the cluster (2 claims become 3, including another user's)
+
+**Decisions**
+- Wildcard CORS stays out of scope as a planted flaw (recorded on the Chapter 1 page)
+- Manifests are applied by hand with `kubectl` until Argo CD arrives in Chapter 6, as ADR-0004 anticipates
+- Attack clips are recorded silently and narrated afterwards
+
+**What broke**
+- Port 8080 was held by an unrelated Java process; the container was published on 8088 instead
+- A command pasted twice reported "container name already in use"; the first run had already worked
+- `pip show ... | head -2` printed a `BrokenPipeError`; replaced with `grep`
+- The Step 4b port-forward was still running two days later and blocked a new one; `lsof -P -i :8088` showed it, and it was reused
+
+**Not yet verified:** reproduction from a clean clone (scheduled before v1.0)
+
+**Next:** the remaining ten attacks, then a pipeline that stays green anyway, then `VULNERABILITIES.md`.
+
 ## 2026-11-17 to 2026-11-18: Session 3, Chapter 1 Steps 1 to 3c
 
 **Goal:** Build the vulnerable expense-claims API one slice at a time, planting each flaw on purpose.

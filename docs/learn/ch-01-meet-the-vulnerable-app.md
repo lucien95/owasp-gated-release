@@ -502,7 +502,47 @@ Evidence:
 
 The vulnerable app now runs in the cluster with all eleven planted flaws, and nothing stopped it. That is the starting point the rest of the project changes.
 
-5. Attack it by hand: ten OWASP categories (*planned*)
+### Step 5: Attack it by hand
+
+Why: a flaw you have only read about is a claim. A flaw you have exploited is evidence. Every planted flaw is attacked here, against the app running in the cluster, before any tool is allowed to find it. Chapter 2 onwards then has a fixed target: each gate must catch what this step proved.
+
+Every attack is run from the repository root, through the port-forward from Step 4b (`localhost:8088`). Each one is captured three ways: the raw output (`tee` into `docs/evidence/`), a screenshot of the decisive moment, and a short screen recording (kept out of Git; see [the evidence conventions](../evidence/README.md)).
+
+| Flaw | Attack | Status |
+| --- | --- | --- |
+| F05 A05 SQL injection | Filter claims with `x' OR '1'='1` | **Done** |
+| F06 A01 IDOR | Read claim 3 as alice | *planned* |
+| F02 A04 hard-coded key | Sign your own token with `changeme` | *planned* |
+| F04 A10 fail open | Send a token signed with any key | *planned* |
+| F07 A02 debug mode | Break the query and read the stack trace | *planned* |
+| F03 A07 no expiry | Show the token has no `exp` | *planned* |
+| F01 A04 MD5 | Look up a stored hash | *planned* |
+| F08 A06 self-approval | Bob approves his own claim | *planned* |
+| F09 A09 no audit log | Show the log after F08 | *planned* |
+| F10 A08 pickle | Upload a pickle that runs a command | *planned* |
+| F11 A03 vulnerable dependency | Scan the image's packages | *planned* |
+
+#### Attack 1: SQL injection (F05)
+
+Alice logs in and lists her own claims; then she sends the same request with SQL in the status filter.
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8088/auth/login -H "Content-Type: application/json" -d '{"username": "alice", "password": "alice123"}' | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+curl -s http://localhost:8088/claims -H "Authorization: Bearer $TOKEN" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-sqli-normal.txt
+curl -s -G http://localhost:8088/claims --data-urlencode "status=x' OR '1'='1" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-sqli-attack.txt
+```
+
+What each new piece does: `$( ... )` runs the login and keeps only the token, in the shell variable `TOKEN`, so the token itself never appears on screen or in the evidence. `-G` with `--data-urlencode` puts `status=...` into the URL and encodes the quote and spaces safely; without it, the quote would break the URL, not the SQL. `python3 -m json.tool` prints the JSON one field per line.
+
+Evidence:
+
+- The normal request returns alice's 2 claims, both `"owner_id": 2` ([raw](../evidence/ch-01/01-05-sqli-normal.txt)).
+- The injected request returns all 3 claims, including `"owner_id": 1`, `"amount": "1899.00"`, `"description": "New laptop"`: bob's claim ([raw](../evidence/ch-01/01-05-sqli-attack.txt)).
+
+  ![Terminal: the injected request returns three claims, the last one owner_id 1, amount 1899.00, New laptop](../evidence/ch-01/01-05-sqli-attack.png)
+
+Why it works: the database received `... WHERE owner_id = 2 AND status = 'x' OR '1'='1'`. SQL evaluates `AND` before `OR`, so this reads as "(alice's claims with status x) OR (true)", and true matches every row. The owner check is still in the query; the `OR` makes it irrelevant. The same attack had been confirmed against SQLite during development; this run confirms it against PostgreSQL 18 inside the cluster.
+
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
 
