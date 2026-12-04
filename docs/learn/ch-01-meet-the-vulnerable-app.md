@@ -514,7 +514,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | F06 A01 IDOR | Read claim 3 as alice | **Done** |
 | F02 A04 hard-coded key | Sign your own token with `changeme` | **Done** |
 | F04 A10 fail open | Send a token signed with any key | **Done** |
-| F07 A02 debug mode | Break the query and read the stack trace | *planned* |
+| F07 A02 debug mode | Break the query and read the stack trace | **Done** |
 | F03 A07 no expiry | Show the token has no `exp` | *planned* |
 | F01 A04 MD5 | Look up a stored hash | *planned* |
 | F08 A06 self-approval | Bob approves his own claim | *planned* |
@@ -598,6 +598,28 @@ Evidence: the app answers `"username": "bob"`, `"role": "manager"` ([raw](../evi
 ![Terminal: a token signed with "not-the-key" is accepted by /auth/me as bob, manager](../evidence/ch-01/01-05-failopen.png)
 
 Why it works: the signature check runs and fails, and the `except` branch in `read_token` then decodes the token again *without* checking the signature. A check that says yes when it fails is called failing open. This is a separate flaw from F02: fixing the hard-coded key would not stop this attack, and fixing this branch would not stop attack 3. Each is enough on its own, which is why both have to be fixed. The fix here is to fail closed: a failed check ends in `401 Unauthorized`, with no fallback.
+
+#### Attack 5: Making the app explain itself (F07, debug mode)
+
+Alice sends a single quote as the status filter. She is not trying to read data this time, only to make the app crash and see what it says.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -G http://localhost:8088/claims --data-urlencode "status='" -H "Authorization: Bearer $TOKEN"
+curl -s -G http://localhost:8088/claims --data-urlencode "status='" -H "Authorization: Bearer $TOKEN" | tee docs/evidence/ch-01/01-05-debug.txt | wc -l
+grep -n 'claims.py\|ProgrammingError\|SQL:' docs/evidence/ch-01/01-05-debug.txt
+```
+
+What each new piece does: `-o /dev/null` throws the response body away and `-w "%{http_code}"` prints only the HTTP status code. `wc -l` counts the lines of the saved response. There is no `json.tool` this time: a traceback is plain text, not JSON. `grep -n` picks out three lines from the 104 and shows their line numbers.
+
+Evidence ([raw](../evidence/ch-01/01-05-debug.txt)):
+
+- The server answers `500`, and the body is a 104-line Python traceback instead of a one-line error.
+- It names the failing file and line, `/app/app/claims.py`, line 57, and the whole stack beneath it (FastAPI, SQLAlchemy, psycopg, Python 3.12).
+- Its last line is the query itself: `SELECT id, owner_id, amount, description, status FROM claims WHERE owner_id = 2 AND status = '''`, with Alice's quote inside it.
+
+![Terminal: one quote returns 500 and a 104-line traceback; grep shows claims.py line 57, the syntax error and the full SQL query](../evidence/ch-01/01-05-debug.png)
+
+Why it works: `main.py` creates the app with `debug=True`. In debug mode, an unhandled error is returned to the caller with its full traceback, which is what a developer wants on a laptop and what an attacker wants from a server. Nothing is wrong with the code's logic here; it is configured for the wrong environment, which is why OWASP files it under A02 Security Misconfiguration. The leak also makes F05 easier: the table name, every column and the fact that input lands inside the query are now known without reading the code. Note the line number: the f-string is built on line 56, but Python reports line 57, where the query is executed. A traceback shows where an error surfaced, not where the mistake was made. The fix is `debug=False` in any deployed environment, a generic error body for the caller, and the details written to the server log.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
