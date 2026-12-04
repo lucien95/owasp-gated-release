@@ -520,7 +520,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | F08 A06 self-approval | Bob approves his own claim | **Done** |
 | F09 A09 no audit log | Show the log after F08 | **Done** |
 | F10 A08 pickle | Upload a pickle that runs a command | **Done** |
-| F11 A03 vulnerable dependency | Scan the image's packages | *planned* |
+| F11 A03 vulnerable dependency | Scan the pinned packages | **Done** |
 
 #### Attack 1: SQL injection (F05)
 
@@ -718,6 +718,34 @@ Evidence ([raw](../evidence/ch-01/01-05-rce.txt)):
 ![Terminal: a forged finance token uploads a pickle; claim 4 then contains uid=0(root) from the server](../evidence/ch-01/01-05-rce.png)
 
 Why it works: `import_claims` in `imports.py` (line 35) calls `pickle.loads` on data that came from the request. Loading a pickle runs the instructions inside it, so whoever can reach the endpoint chooses what the server executes. OWASP files this under A08 Software or Data Integrity Failures: the app trusts data it never verified. Three earlier flaws make it worse: the hard-coded key (F02) means no account is needed, the missing ownership check (F06) lets the result be read back, and the container runs as root (the Step 4a Dockerfile), so the code runs with full rights inside the container. The demo ran `id` only; the same route could read every secret in the environment. The fixes: never unpickle data you did not create, use a data-only format such as JSON or CSV with validated fields, and run the container as a non-root user. Chapters 3 and 4 add the scanner and the cluster policy that catch the root container.
+
+#### Attack 10: A vulnerable library nobody uses (F11)
+
+There is nothing to exploit with a request here. The flaw is in a library the app ships, not in code it runs, and the way to find it is the way defenders (and attackers) do: check every pinned version against a public vulnerability database.
+
+```bash
+python3 -m venv /tmp/pip-audit && /tmp/pip-audit/bin/pip install -q pip-audit   # once, off camera
+grep -n "requests" apps/vulnerable/requirements.txt
+grep -rn "import requests" apps/vulnerable/app || echo "requests is never imported"
+/tmp/pip-audit/bin/pip-audit -r apps/vulnerable/requirements.txt --no-deps --disable-pip --aliases on --desc off -s osv 2>/dev/null | tee docs/evidence/ch-01/01-05-deps.txt
+```
+
+What each new piece does: pip-audit is installed in its own throwaway environment under `/tmp`, so it does not mix with the app's `.venv`. `grep -rn` searches every app file; `||` prints the message only when nothing is found. `-r` audits the requirements file. `--no-deps --disable-pip` checks only the pinned lines, without installing anything (valid because every line uses an exact `==` version; pip-audit warns that hash-pinning is better, which Chapter 2 picks up). `--aliases on` adds the CVE number behind each advisory ID. `-s osv` uses the OSV database instead of the default PyPI source. `2>/dev/null` hides pip-audit's warnings and its summary line, which go to stderr.
+
+Evidence ([raw](../evidence/ch-01/01-05-deps.txt)):
+
+- `requests==2.31.0` is pinned on line 11, and no file in the app imports it.
+- pip-audit lists three advisories for it, each with the release that fixes it: CVE-2024-35195 (fixed in 2.32.0), CVE-2024-47081 (2.32.4) and CVE-2026-25645 (2.33.0).
+- Every other pinned package had no known vulnerabilities when scanned (2026-12-03). New advisories appear all the time, so this is true only as of that date.
+
+![Terminal: requests 2.31.0 is pinned on line 11, never imported, and pip-audit lists three CVEs with fix versions](../evidence/ch-01/01-05-deps.png)
+
+Two things to read carefully in this output:
+
+- **Six rows, three advisories.** pip-audit printed each advisory twice. The duplication happened with both the PyPI and the OSV data sources, and also without dependency resolution, so it comes from the tool, not from the app. Read a scanner's output; do not just count it.
+- **Two became three.** When the flaw was planted, `requests 2.31.0` had two known CVEs. CVE-2026-25645 was published since. A pinned version does not stay safe; it only gets older.
+
+Why it matters: the library was added for a receipt-download feature that was dropped. The code went, the dependency stayed, and it ships in every image. OWASP files this under A03 Software Supply Chain Failures: the risk comes from what you depend on, not from what you wrote. The fixes: remove what you do not use, keep the rest updated, and run a dependency scan on every build, so the next new CVE is caught the day it is published. Chapter 2 makes that scan a pipeline gate.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
