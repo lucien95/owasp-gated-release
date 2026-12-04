@@ -515,7 +515,7 @@ Every attack is run from the repository root, through the port-forward from Step
 | F02 A04 hard-coded key | Sign your own token with `changeme` | **Done** |
 | F04 A10 fail open | Send a token signed with any key | **Done** |
 | F07 A02 debug mode | Break the query and read the stack trace | **Done** |
-| F03 A07 no expiry | Show the token has no `exp` | *planned* |
+| F03 A07 no expiry | Show the token has no `exp` | **Done** |
 | F01 A04 MD5 | Look up a stored hash | *planned* |
 | F08 A06 self-approval | Bob approves his own claim | *planned* |
 | F09 A09 no audit log | Show the log after F08 | *planned* |
@@ -620,6 +620,30 @@ Evidence ([raw](../evidence/ch-01/01-05-debug.txt)):
 ![Terminal: one quote returns 500 and a 104-line traceback; grep shows claims.py line 57, the syntax error and the full SQL query](../evidence/ch-01/01-05-debug.png)
 
 Why it works: `main.py` creates the app with `debug=True`. In debug mode, an unhandled error is returned to the caller with its full traceback, which is what a developer wants on a laptop and what an attacker wants from a server. Nothing is wrong with the code's logic here; it is configured for the wrong environment, which is why OWASP files it under A02 Security Misconfiguration. The leak also makes F05 easier: the table name, every column and the fact that input lands inside the query are now known without reading the code. Note the line number: the f-string is built on line 56, but Python reports line 57, where the query is executed. A traceback shows where an error surfaced, not where the mistake was made. The fix is `debug=False` in any deployed environment, a generic error body for the caller, and the details written to the server log.
+
+#### Attack 6: A token that never runs out (F03, no expiry)
+
+No trick this time. Alice logs in twice, three seconds apart, and compares the two tokens.
+
+```bash
+login() { curl -s -X POST http://localhost:8088/auth/login -H "Content-Type: application/json" -d '{"username": "alice", "password": "alice123"}' | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])"; }
+T1=$(login); sleep 3; T2=$(login)
+[ "$T1" = "$T2" ] && echo "same token both times" || echo "tokens differ"
+python3 -c "import sys,base64,json; p=sys.argv[1].split('.')[1]; print(json.dumps(json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4))),indent=2))" "$T1" | tee docs/evidence/ch-01/01-05-noexp.txt
+curl -s http://localhost:8088/auth/me -H "Authorization: Bearer $T1" | python3 -m json.tool
+```
+
+What each new piece does: `login() { ...; }` defines a shell function, so logging in becomes one word. `[ "$T1" = "$T2" ]` compares the two tokens without printing them; `&&` runs when they match, `||` when they do not. The Python line decodes the middle part of the token (a JWT is `header.payload.signature`, each part base64url-encoded); `'='*(-len(p)%4)` restores the padding JWTs strip off. The payload is encoded, not encrypted: anyone holding a token can read it.
+
+Evidence:
+
+- The two logins return the same token, character for character.
+- The payload contains only `"sub": "2"` and `"role": "employee"`: no `exp` (expiry) and no `iat` (issued at) ([raw](../evidence/ch-01/01-05-noexp.txt)).
+- The server accepts it: `/auth/me` answers alice, employee.
+
+![Terminal: two logins give the same token; its payload holds only sub and role; /auth/me accepts it as alice](../evidence/ch-01/01-05-noexp.png)
+
+Why it works: `create_token` in `auth.py` (line 28) builds the claims without `exp`, so PyJWT has no expiry to enforce, and without `iat` nothing in the token records when it was issued. A token copied from a log, a browser or a laptop works until the signing key changes, and changing the key logs out every user at once. Changing Alice's password does not help either: the password is never part of the token. OWASP files this under A07 Authentication Failures. The fix is a short lifetime (`exp` of 15 to 60 minutes is common) plus a refresh step, so a stolen token is only useful for a short window.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
