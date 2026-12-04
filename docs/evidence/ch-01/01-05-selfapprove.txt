@@ -1,0 +1,9 @@
+{
+    "id": 3,
+    "owner_id": 1,
+    "amount": "1899.00",
+    "description": "New laptop",
+    "status": "approved",
+    "approved_by": 1,
+    "paid_by": null
+}

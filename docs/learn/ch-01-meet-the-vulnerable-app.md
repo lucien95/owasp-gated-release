@@ -517,8 +517,8 @@ Every attack is run from the repository root, through the port-forward from Step
 | F07 A02 debug mode | Break the query and read the stack trace | **Done** |
 | F03 A07 no expiry | Show the token has no `exp` | **Done** |
 | F01 A04 MD5 | Steal the hashes with F05, then crack them | **Done** |
-| F08 A06 self-approval | Bob approves his own claim | *planned* |
-| F09 A09 no audit log | Show the log after F08 | *planned* |
+| F08 A06 self-approval | Bob approves his own claim | **Done** |
+| F09 A09 no audit log | Show the log after F08 | **Done** |
 | F10 A08 pickle | Upload a pickle that runs a command | *planned* |
 | F11 A03 vulnerable dependency | Scan the image's packages | *planned* |
 
@@ -582,7 +582,7 @@ Evidence:
 
   ![Terminal: /auth/me returns alice, employee, with the real token, then carol, finance, with a token signed using "changeme"](../evidence/ch-01/01-05-forge-attack.png)
 
-Why it works: a signed token proves only that whoever made it held the key. With the key published in the source code, anyone can make a token the app cannot tell from a real one, for any user and any role. Finance is the role that pays claims and imports files, which is why this flaw reappears in the attacks on F08 and F10. The fix is a long random key kept out of the code (injected at run time from a secret store) and rotated if it ever leaks.
+Why it works: a signed token proves only that whoever made it held the key. With the key published in the source code, anyone can make a token the app cannot tell from a real one, for any user and any role. Finance is the role that pays claims and imports files, which is why this flaw comes back in the attack on F10. The fix is a long random key kept out of the code (injected at run time from a secret store) and rotated if it ever leaks.
 
 #### Attack 4: A token signed with the wrong key (F04, failing open)
 
@@ -667,6 +667,33 @@ Evidence ([raw](../evidence/ch-01/01-05-md5-leak.txt)):
 ![Terminal: a UNION injection returns usernames and MD5 hashes; half a million guesses in 0.3 s recover all three passwords](../evidence/ch-01/01-05-md5.png)
 
 Why it works: `hash_password` in `security.py` (line 13) uses MD5 with no salt. A hash cannot be reversed, but it does not need to be: MD5 is fast, so guessing is cheap, and without a per-user salt the same password always gives the same hash, which is what makes precomputed lookup tables work. OWASP files this under A04 Cryptographic Failures. Neither flaw alone gives up the passwords so easily; together they do. The fix is a deliberately slow, salted algorithm such as bcrypt or Argon2: a few milliseconds per login for the app, years instead of seconds for the attacker.
+
+#### Attack 8: Approving your own expenses, with no trace (F08 + F09)
+
+No trick and no forged token. Bob (manager) and Carol (finance) log in with their own passwords and each does only what their role allows.
+
+```bash
+kubectl --context kind-owasp-gated-release -n claims-vulnerable exec deploy/claims-api -- python -m app.seed   # reset, off camera
+login() { curl -s -X POST http://localhost:8088/auth/login -H "Content-Type: application/json" -d "{\"username\": \"$1\", \"password\": \"$2\"}" | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])"; }
+BOB=$(login bob bob123); CAROL=$(login carol carol123)
+curl -s http://localhost:8088/claims/3 -H "Authorization: Bearer $BOB" | python3 -m json.tool
+curl -s -X POST http://localhost:8088/claims/3/approve -H "Authorization: Bearer $BOB" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-selfapprove.txt
+curl -s -X POST http://localhost:8088/claims/3/pay -H "Authorization: Bearer $CAROL" | python3 -m json.tool | tee docs/evidence/ch-01/01-05-selfapprove-paid.txt
+kubectl --context kind-owasp-gated-release -n claims-vulnerable logs deploy/claims-api --since=2m | grep "claims/3" | tee docs/evidence/ch-01/01-05-nolog.txt
+```
+
+What each new piece does: `kubectl exec` runs a command inside the running API pod; `python -m app.seed` drops and recreates the tables, so claim 3 is `submitted` again (this attack changes data, so run it before and after). The login function now takes the username and password as `$1` and `$2`; `\"` keeps the quotes inside the JSON. `kubectl logs --since=2m` reads the API's last two minutes of logs, which is what an investigator would have.
+
+Evidence:
+
+- Claim 3 is Bob's own: `"owner_id": 1`, a new laptop, `1899.00`, `"submitted"`.
+- Bob approves it: `"status": "approved"`, `"approved_by": 1`, the same user as the owner ([raw](../evidence/ch-01/01-05-selfapprove.txt)).
+- Carol pays it: `"status": "paid"`, `"paid_by": 3` ([raw](../evidence/ch-01/01-05-selfapprove-paid.txt)).
+- The server log has three lines for all of this, with a method, a path and `200 OK`, and no user ([raw](../evidence/ch-01/01-05-nolog.txt)). The address is `127.0.0.1` for every request, because traffic arrives through the port-forward, so it does not identify anyone either.
+
+![Terminal: Bob approves his own 1899.00 claim, Carol pays it, and the log shows three anonymous 200 OK lines](../evidence/ch-01/01-05-selfapprove.png)
+
+Why it works: `approve_claim` in `claims.py` checks the approver's role and the claim's status, and nothing else. No line of code is wrong: the rule that the approver must not be the owner (separation of duties) was never part of the design, which is why OWASP files it under A06 Insecure Design (line 87). The same function and `pay_claim` move money without recording who did it, when, or to which claim, which is A09 Security Logging and Alerting Failures (line 94). Each role check passed, and the money still moved wrongly. The fixes: a design rule that the approver is never the owner (ideally the owner's manager), and an audit record for every approval and payment, written where the people involved cannot edit it.
 
 6. Add a basic pipeline that stays green anyway (*planned*)
 7. Start `VULNERABILITIES.md` (*planned*)
