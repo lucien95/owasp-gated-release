@@ -2,6 +2,29 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
+## 2026-12-03: Session 5, Chapter 1 Step 5 (attacks 2 to 7)
+
+**Goal:** Attack the planted flaws one at a time against the app in the cluster, with evidence for each.
+
+**Done**
+- Attack 2, IDOR (F06): alice reads bob's claim by changing one number in the URL
+- Attack 3, forged token (F02): a token signed with the hard-coded key `changeme` makes alice carol, finance
+- Attack 4, failing open (F04): a token signed with a wrong key is still accepted, as bob, manager
+- Attack 5, debug mode (F07): one quote returns a 104-line traceback that names `claims.py` line 57 and prints the full SQL query
+- Attack 6, no expiry (F03): two logins three seconds apart return the same token; its payload holds only `sub` and `role`
+- Attack 7, a chain (F05 + F01): a `UNION` injection pulls every username and MD5 hash through the claims API; 500,000 guesses in 0.3 s recover all three passwords
+
+**Decisions**
+- F01 is demonstrated as a chain with F05, not with direct database access: an attacker gets the hashes the way a real one would
+- The cracking wordlist is deliberately small and follows one stated pattern (name followed by a number), not a leaked-password list
+
+**What broke**
+- The first planned F01 demo assumed database access; the chain is both more realistic and needs no `kubectl exec`
+- Writing the Attack 5 page section from Python failed on the evidence itself: the `'''` in the leaked SQL closed the script's own string. The same bug class as the attack, in the tooling
+- Lessons in reading tracebacks: the f-string is on line 56, but Python reports line 57, where the query runs
+
+**Next:** attacks on F08 (self-approval) and F09 (no audit log) together, then F10 (pickle) and F11 (dependency scan). F08 and F10 change data in the cluster's database, so each gets a reset step.
+
 ## 2026-12-01 to 2026-12-03: Session 4, Chapter 1 Steps 4a to 5 (first attack)
 
 **Goal:** Package the vulnerable app, run it in the cluster, record the code tour, and start attacking.
