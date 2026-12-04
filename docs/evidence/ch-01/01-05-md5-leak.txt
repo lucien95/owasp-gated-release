@@ -1,0 +1,23 @@
+[
+    {
+        "id": 3,
+        "owner_id": 3,
+        "amount": "0",
+        "description": "35d9b8a73dad4919a46dfed32701f481",
+        "status": "carol"
+    },
+    {
+        "id": 1,
+        "owner_id": 1,
+        "amount": "0",
+        "description": "2acba7f51acfd4fd5102ad090fc612ee",
+        "status": "bob"
+    },
+    {
+        "id": 2,
+        "owner_id": 2,
+        "amount": "0",
+        "description": "7abdccbea8473767e91378e37850d296",
+        "status": "alice"
+    }
+]
