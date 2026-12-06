@@ -776,7 +776,19 @@ Read the warnings, not just the result. Among the 22 is PyJWT's `InsecureKeyLeng
 
 The README now carries the workflow's badge. It says **passing**, on an app with eleven known holes. Chapter 2 starts from that contradiction.
 
-### Step 7: Start `VULNERABILITIES.md` (*planned*)
+### Step 7: Start `VULNERABILITIES.md`
+
+Why: the evidence for eleven flaws is spread over ten attack sections. A reviewer, or you in Chapter 5, needs it on one page: what the flaw is, where it lives, how it was proven, and what is supposed to catch it.
+
+[`VULNERABILITIES.md`](../../VULNERABILITIES.md) at the root of the repository is that page. One row per flaw: OWASP category, file and line, the attack, links to the raw evidence and screenshot, the gate expected to catch it, and the planned fix.
+
+Two rules keep it honest:
+
+- **"Expected detection" is a hypothesis, not a result.** It becomes "Detected by", with a link to the failing run, only when a gate actually catches the flaw. If a gate misses a flaw it was expected to catch, that is recorded too. Some flaws (F06 IDOR, F08 self-approval, F09 missing audit log) are not expected to be caught by any scanner at all; they need tests and design rules.
+- **Findings that were not planted are listed separately.** The attacks surfaced three: the container runs as root, the database password sits in plain text in Git, and the pipeline's actions are pinned by tag. None of them is one of the eleven, and all three have a planned chapter.
+
+Every link in the file was checked: 25 evidence and workflow links resolve, and all ten attack links point at existing headings on this page.
+
 
 ## Check your understanding
 

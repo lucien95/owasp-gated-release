@@ -1,0 +1,46 @@
+# Vulnerabilities
+
+Every security flaw planted in the vulnerable expense-claims API (`apps/vulnerable/`), how each was proven, and, as the chapters are built, what detects it and what fixes it.
+
+> **Status (Chapter 1):** all 11 planted flaws are **attacked**, with evidence. Detection and fixes are **planned**, not done. The "Expected detection" column is a hypothesis to test in later chapters, not a result; each row is updated with evidence when its gate actually runs.
+
+The flaws are deliberate and the data is synthetic. Do not deploy `apps/vulnerable/` anywhere reachable from the internet. See [ADR-0007](docs/adr/0007-vulnerable-app-as-known-bad-fixture.md).
+
+## The matrix
+
+| ID | OWASP Top 10:2025 | Flaw | Where | Attack (Chapter 1) | Evidence | Expected detection | Fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F01 | A04 Cryptographic Failures | Passwords hashed with unsalted MD5 | `app/security.py:13` | [7](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-7-stealing-and-cracking-the-passwords-f05--f01-a-chain): hashes stolen through F05, 500,000 guesses in 0.3 s recover all three passwords | [txt](docs/evidence/ch-01/01-05-md5-leak.txt) · [png](docs/evidence/ch-01/01-05-md5.png) | SAST (Semgrep), Ch 2 | Planned: bcrypt or Argon2, salted |
+| F02 | A04 Cryptographic Failures | Token-signing key hard-coded as `changeme` | `app/auth.py:18` | [3](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-3-forging-a-login-token-f02-hard-coded-key): alice signs her own token and becomes carol, finance | [txt](docs/evidence/ch-01/01-05-forge-attack.txt) · [png](docs/evidence/ch-01/01-05-forge-attack.png) | SAST (Semgrep), Ch 2. Gitleaks did **not** flag it | Planned: long random key injected at run time from a secret store |
+| F03 | A07 Authentication Failures | Tokens have no expiry (`exp`) | `app/auth.py:28` | [6](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-6-a-token-that-never-runs-out-f03-no-expiry): two logins return the same token; payload holds only `sub` and `role` | [txt](docs/evidence/ch-01/01-05-noexp.txt) · [png](docs/evidence/ch-01/01-05-noexp.png) | SAST custom rule (Semgrep), Ch 2 | Planned: short `exp` plus refresh |
+| F04 | A10 Mishandling of Exceptional Conditions | Failed signature check falls back to decoding without verification (fails open) | `app/auth.py:42` | [4](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-4-a-token-signed-with-the-wrong-key-f04-failing-open): token signed with `not-the-key` accepted as bob, manager | [txt](docs/evidence/ch-01/01-05-failopen.txt) · [png](docs/evidence/ch-01/01-05-failopen.png) | SAST (Semgrep, `verify_signature: False`), Ch 2 | Planned: fail closed, `401` with no fallback |
+| F05 | A05 Injection | Status filter pasted into SQL with an f-string | `app/claims.py:56` | [1](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-1-sql-injection-f05): `x' OR '1'='1` returns every claim | [txt](docs/evidence/ch-01/01-05-sqli-attack.txt) · [png](docs/evidence/ch-01/01-05-sqli-attack.png) | SAST (Semgrep), Ch 2; DAST (OWASP ZAP), Ch 7 | Planned: parameterised query |
+| F06 | A01 Broken Access Control | View-claim checks login, never ownership (IDOR) | `app/claims.py:71` | [2](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-2-reading-someone-elses-claim-f06-idor): alice reads bob's claim 3 | [txt](docs/evidence/ch-01/01-05-idor-attack.txt) · [png](docs/evidence/ch-01/01-05-idor-attack.png) | Unlikely to be found by a scanner; an authorisation test in the hardened app | Planned: ownership check, `404` when not yours |
+| F07 | A02 Security Misconfiguration | `debug=True` returns full stack traces | `app/main.py:9` | [5](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-5-making-the-app-explain-itself-f07-debug-mode): one quote returns 104 lines incl. `claims.py:57` and the SQL query | [txt](docs/evidence/ch-01/01-05-debug.txt) · [png](docs/evidence/ch-01/01-05-debug.png) | SAST (Semgrep), Ch 2; DAST (ZAP), Ch 7 | Planned: `debug=False`, generic error body, details to the log |
+| F08 | A06 Insecure Design | Approver's role is checked, but not that the approver is not the owner | `app/claims.py:87` | [8](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-8-approving-your-own-expenses-with-no-trace-f08--f09): bob approves his own 1899.00 claim, carol pays it | [txt](docs/evidence/ch-01/01-05-selfapprove.txt) · [paid](docs/evidence/ch-01/01-05-selfapprove-paid.txt) · [png](docs/evidence/ch-01/01-05-selfapprove.png) | No scanner: a design rule, proven by a test in the hardened app | Planned: separation of duties (approver ≠ owner, ideally the owner's manager) |
+| F09 | A09 Security Logging and Alerting Failures | Approvals and payments leave no audit record | `app/claims.py:94` | [8](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-8-approving-your-own-expenses-with-no-trace-f08--f09): the log shows three anonymous `200 OK` lines | [txt](docs/evidence/ch-01/01-05-nolog.txt) | No scanner; audit events and alerting, Ch 9 | Planned: audit record per approval and payment, append-only |
+| F10 | A08 Software or Data Integrity Failures | Import endpoint calls `pickle.loads` on uploaded data | `app/imports.py:35` | [9](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-9-running-code-on-the-server-f02--f10--f06-a-chain): with a forged finance token, the server runs `id`: `uid=0(root)` | [txt](docs/evidence/ch-01/01-05-rce.txt) · [png](docs/evidence/ch-01/01-05-rce.png) | SAST (Semgrep), Ch 2 | Planned: JSON/CSV with validated fields; never unpickle untrusted data |
+| F11 | A03 Software Supply Chain Failures | `requests==2.31.0` pinned, never imported, with published CVEs | `requirements.txt:11` | [10](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-10-a-vulnerable-library-nobody-uses-f11): pip-audit lists CVE-2024-35195, CVE-2024-47081, CVE-2026-25645 | [txt](docs/evidence/ch-01/01-05-deps.txt) · [png](docs/evidence/ch-01/01-05-deps.png) | SCA (pip-audit / Trivy), Ch 3 | Planned: remove; scan dependencies on every build |
+
+Paths in "Where" are relative to `apps/vulnerable/`. Line numbers are those at tag `ch-01`.
+
+All ten OWASP Top 10:2025 categories are covered; A04 has two flaws (F01, F02).
+
+## Found along the way, not planted
+
+These were not planted on purpose, but the attacks showed they matter. They are tracked so they are not forgotten:
+
+| Finding | Seen in | Planned |
+| --- | --- | --- |
+| The API container runs as `root` (no `USER` in the Dockerfile) | Attack 9: `uid=0(root)` | Flagged by image scanning (Ch 3), refused by cluster policy (Ch 4) |
+| The database password is in plain text in Git (`infrastructure/k8s/vulnerable/10-db.yaml`, and the CI service) | Step 4b | Moved to a Kubernetes Secret (Ch 4) |
+| GitHub Actions are referenced by tag, not by commit SHA | Step 6 | Pinned by SHA as a pipeline-hardening fix (Ch 8) |
+
+## What the Chapter 1 pipeline said about all of this
+
+[`app-ci`](.github/workflows/app-ci.yml) passed with every flaw in place: [16 passed, 22 warnings](docs/evidence/ch-01/01-06-ci-green.png). One of the warnings was PyJWT reporting the 8-byte key from F02. A warning does not fail a build.
+
+## How this file is updated
+
+- **Expected detection** becomes **Detected by**, with a link to the failing run, only when a gate actually catches the flaw. If a gate misses a flaw it was expected to catch, that is recorded too.
+- **Fix** links to the hardened code and the test that proves the attack no longer works.
