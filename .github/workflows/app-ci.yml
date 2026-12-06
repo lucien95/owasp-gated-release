@@ -1,0 +1,71 @@
+# Application pipeline (ADR-0004): test the app, then build its image.
+# Chapter 1 version: it checks that the app WORKS, not that it is SAFE.
+# All 11 planted flaws pass through it, and the run stays green.
+# Chapter 2 onwards adds the security gates that should turn it red.
+name: app-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/vulnerable/**"
+      - ".github/workflows/app-ci.yml"
+  pull_request:
+    paths:
+      - "apps/vulnerable/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_dispatch: # a "Run workflow" button in the Actions tab
+
+# The job's GitHub token can read the repository and nothing else.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/vulnerable
+
+    # A throwaway PostgreSQL next to the job, the same version as in the cluster.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: claims
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: local-dev-only # same lab-only value as the cluster manifest (F02-style, fixed in Chapter 4)
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U claims"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://claims:local-dev-only@127.0.0.1:5432/claims
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12" # matches the container image
+          cache: pip
+          cache-dependency-path: apps/vulnerable/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v
+
+  build:
+    needs: test # only build an image from code whose tests passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the container image
+        run: docker build -t claims-api:vulnerable apps/vulnerable
