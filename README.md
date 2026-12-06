@@ -2,7 +2,7 @@
 
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
-> **Status: Chapter 0 is done: a local three-node cluster, rebuilt on demand, and a threat model of 21 threats. The application is not built yet; Chapter 1 is next.**
+> **Status: Chapter 0 is done (a local three-node cluster and a threat model of 21 threats). Chapter 1 is in progress: the vulnerable expense-claims API runs in the cluster, and all 11 planted flaws have been attacked by hand, with evidence. Next: a pipeline that stays green anyway, then the gates.**
 
 ## The problem
 
@@ -23,7 +23,7 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | Chapter | Topic | Status |
 | --- | --- | --- |
 | 0 | Setup and threat model | **Done** (`ch-00`) |
-| 1 | Meet the vulnerable app | Planned |
+| 1 | Meet the vulnerable app | In progress (Steps 1–5 done) |
 | 2 | Secrets and code gates | Planned |
 | 3 | Dependencies, images, SBOM | Planned |
 | 4 | Harden the cluster | Planned |
