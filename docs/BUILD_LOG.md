@@ -2,6 +2,28 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
+## 2026-12-04 to 2026-12-06: Session 6, Chapter 1 closed (Steps 6 and 7)
+
+**Goal:** Finish Chapter 1: a pipeline that stays green, the vulnerabilities matrix, and the chapter page.
+
+**Done**
+- Step 6: `app-ci` on GitHub Actions (tests against a PostgreSQL 18 service, then the image build). Green on the first run: 16 passed, 22 warnings, in 68 seconds. The README carries its badge
+- Step 7: `VULNERABILITIES.md`: eleven flaws, file and line, attack, evidence, expected detection, planned fix; plus three findings that were not planted (root container, plain-text database password, actions pinned by tag)
+- Chapter page closed: decisions and tradeoffs, checkpoint, what broke, check-your-understanding questions, clean-up, next chapter; 73 local links checked
+- Series intro and attack-1 opener recorded (kept outside Git)
+
+**Decisions**
+- The workflow's token is limited to `contents: read` from the start; SHA pinning of actions is deferred to Chapter 8, where the risk is demonstrated
+- "Expected detection" in `VULNERABILITIES.md` is a hypothesis; it becomes "Detected by" only with a failing run as evidence
+
+**What broke**
+- Among the 22 CI warnings was PyJWT's `InsecureKeyLengthWarning` for the 8-byte `changeme` key: the pipeline saw F02 and passed anyway, because warnings do not fail builds
+- The test count is not in the GitHub API's step results; the screenshot of the log is the evidence for "16 passed"
+- Two ADR links in the new decisions table guessed the file names; a link check caught both before commit
+- Two voice takes were recorded with the microphone muted (no sound at all); a level check before building caught it
+
+**Next:** private mock interview on the Chapter 1 attacks, then the annotated `ch-01` tag; then Chapter 2.
+
 ## 2026-12-03: Session 5, Chapter 1 Step 5 complete (attacks 2 to 10)
 
 **Goal:** Attack the planted flaws one at a time against the app in the cluster, with evidence for each.

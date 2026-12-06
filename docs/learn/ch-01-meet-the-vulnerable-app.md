@@ -1,11 +1,11 @@
 # Chapter 1: Meet the vulnerable app
 
-> **Status:** In progress
+> **Status:** Done (tag `ch-01`)
 > **Time:** about 6 hours · **Cost:** $0 · **You will need:** the Chapter 0 cluster (`make up`), Python 3.12, Docker
 
 ## Goal
 
-By the end of this chapter, an expense-claims API is running in your cluster, you have broken it ten different ways by hand (one for each OWASP Top 10:2025 category), and a basic pipeline still gives it a green tick.
+By the end of this chapter, an expense-claims API is running in your cluster, you have broken it ten different ways by hand (all ten OWASP Top 10:2025 categories, eleven planted flaws), and a basic pipeline still gives it a green tick.
 
 ## Why this matters
 
@@ -790,6 +790,27 @@ Two rules keep it honest:
 Every link in the file was checked: 25 evidence and workflow links resolve, and all ten attack links point at existing headings on this page.
 
 
+## Break it, catch it, fix it, prove it
+
+This chapter is only the first of the four:
+
+1. **Break it:** done. Eleven planted flaws, ten attacks, each with raw output and a screenshot ([`VULNERABILITIES.md`](../../VULNERABILITIES.md)).
+2. **Catch it:** not yet. The only pipeline passes everything ([Step 6](#step-6-add-a-pipeline-that-stays-green-anyway)). Chapters 2 and 3 add the gates.
+3. **Fix it:** not yet. The hardened app is written in later chapters, one fix per flaw.
+4. **Prove it:** not yet. Every attack in Step 5 is re-run against the hardened app and must fail.
+
+## Decisions and tradeoffs
+
+| Decision | Chosen | Rejected | Why | ADR |
+| --- | --- | --- | --- | --- |
+| Vulnerable and hardened code | Side-by-side folders (`apps/vulnerable/`, later `apps/hardened/`) | Two long-lived branches | Both versions visible at once; the pipeline can run on both | [0006](../adr/0006-vulnerable-and-hardened-as-side-by-side-folders.md) |
+| What the vulnerable app is for | A known-bad test fixture the gates must fail | A demo that is fixed in place | Every gate is proven against a target it must catch | [0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md) |
+| Building the endpoints | Three slices (3a auth, 3b claims, 3c approve/pay/import) | All endpoints at once | Each flaw is understood before the next one arrives | — |
+| A02 Security Misconfiguration | Debug mode leaking stack traces | Wildcard CORS | Browsers never attach bearer tokens, so wildcard CORS has almost no attack here; planting it would teach that every scanner finding is equally serious | — |
+| How some flaws are shown | As chains (F05 + F01, F02 + F10 + F06) | Each flaw only in isolation | Real breaches combine small holes; the chains also show why each fix matters on its own | — |
+| Dependency check in this chapter | pip-audit | Trivy | One job, no new concepts; image scanning is Chapter 3's subject | — |
+| Actions in the workflow | Version tags (`@v7`), token limited to `contents: read` | Commit SHAs now | SHA pinning is a Chapter 8 fix, shown against a demonstrated risk; least privilege costs nothing, so it is in from the start | — |
+
 ## Check your understanding
 
 1. **Why is unsalted MD5 a bad way to store passwords?**
@@ -798,7 +819,50 @@ Every link in the file was checked: 25 evidence and workflow links resolve, and 
 
    *A shape that works for any security question:* **what happens → why it is dangerous → what fixes it.**
 
+2. Attack 2 (IDOR) needed no special tool and no special input. Would making claim ids random (UUIDs) fix it? Why or why not?
+3. In attack 4, fixing the hard-coded key (F02) would not have stopped the attack. Why not? What does that tell you about fixing flaws one at a time?
+4. The self-approval attack (F08) passed every role check. Which kind of check would catch it: a scanner, a test, or a code review? Why is it filed under *Insecure Design* rather than *Broken Access Control*?
+5. The pipeline in Step 6 printed a warning about the 8-byte signing key and still passed. Should warnings fail a build? What does each choice cost a team?
+
 ## What broke
 
 1. **The commands ran from the wrong folder.** The first line, `cd apps/vulnerable`, was skipped, so everything ran from the repository root. `pip` reported `Could not open requirements file`, `tee` could not find the evidence folder, and `pytest` and `uvicorn` were "command not found" because nothing had been installed. The virtual environment was also created in the wrong place (`.venv` at the root; harmless, because `.gitignore` excludes it). Fix: run `pwd` before a sequence of commands, and check that it prints the folder the step expects.
 2. **`ModuleNotFoundError: No module named 'app'`.** The test imports `from app.main import app`, but plain `pytest` does not add the current folder to Python's import path. It had passed during preparation only because it was run as `python -m pytest`, which does add it. The check did not match the command learners run. Fix: `pytest.ini` with `pythonpath = .`, so both forms work. Lesson: verify with exactly the command you document.
+3. **The Step 4a container could not be published on port 8080.** An unrelated Java process already held it. `lsof -P -i :8080` showed the owner; the API was published on 8088 instead, and every later command uses 8088.
+4. **A command pasted twice reported "container name already in use".** The first run had already worked. Lesson: read the first error before re-running anything.
+5. **A port-forward from Step 4b was still running two days later** and blocked a new one. `lsof -P -i :8088` showed the old `kubectl` process; it was reused rather than killed.
+6. **Gitleaks blocked a commit of attack evidence.** A saved login response contained a real token, which never expires and is signed with the hard-coded key. The signature was redacted in the evidence file instead of bypassing the hook with `--no-verify`.
+7. **A traceback pointed at the wrong line.** The F07 traceback reports `claims.py` line 57, but the mistake is on line 56: line 56 builds the f-string, line 57 executes it. A traceback shows where an error surfaced, not where it was made.
+8. **The scanner double-counted.** pip-audit reported six vulnerabilities; there were three, each listed twice, with both the PyPI and OSV data sources. Read a scanner's output; do not just count it.
+9. **The first plan for F01 needed database access.** Stealing the hashes through the SQL injection was both more realistic and simpler, so the attack became a chain.
+
+## Checkpoint
+
+- [x] The API and its database run in the cluster (namespace `claims-vulnerable`) and answer through `localhost:8088`
+- [x] All 16 tests pass, locally and in CI
+- [x] All 11 planted flaws attacked, each with raw evidence and a screenshot in `docs/evidence/ch-01/`
+- [x] `app-ci` runs on GitHub Actions and is green with every flaw in place ([run](https://github.com/lucien95/owasp-gated-release/actions/runs/47612971519))
+- [x] [`VULNERABILITIES.md`](../../VULNERABILITIES.md) lists every flaw, its evidence and its expected detection; all links resolve
+
+## Not yet verified
+
+- **A clean clone has not been tested.** Every attack was run on the author's machine, against the cluster built in Chapter 0. A fresh `git clone` on another machine is scheduled before the v1.0 release.
+- **The OWASP Top 10:2025 category names** are used as published at the time of writing; they are re-checked against owasp.org before any public release.
+
+## Clean up
+
+Attacks 8 and 9 change data. Reset the database to its seeded state:
+
+```bash
+kubectl --context kind-owasp-gated-release -n claims-vulnerable exec deploy/claims-api -- python -m app.seed
+```
+
+Stop the port-forward with `Ctrl + C` in its terminal. To remove everything, including the cluster:
+
+```bash
+make down   # make up rebuilds the cluster; Step 4b redeploys the app
+```
+
+## Next
+
+Chapter 2: Secrets and code gates. The same pipeline, with Gitleaks and Semgrep added, run against this app. The question it answers: which of the eleven flaws does a code scanner actually catch, and which does it miss?
