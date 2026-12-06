@@ -1,5 +1,7 @@
 # OWASP-Gated Release
 
+[![app-ci](https://github.com/lucien95/owasp-gated-release/actions/workflows/app-ci.yml/badge.svg)](https://github.com/lucien95/owasp-gated-release/actions/workflows/app-ci.yml)
+
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
 > **Status: Chapter 0 is done (a local three-node cluster and a threat model of 21 threats). Chapter 1 is in progress: the vulnerable expense-claims API runs in the cluster, and all 11 planted flaws have been attacked by hand, with evidence. Next: a pipeline that stays green anyway, then the gates.**

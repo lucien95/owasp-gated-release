@@ -1,0 +1,29 @@
+# app-ci run for commit e302578, read from the GitHub API on 2026-12-06T05:27Z
+# https://github.com/lucien95/owasp-gated-release/actions/runs/47612971519
+
+name: app-ci
+event: push
+head_branch: main
+head_sha: e30257883fb68b9460f719fa31a53e152001cc55
+status: completed
+conclusion: success
+run_started_at: 2026-12-06T05:25:00Z
+updated_at: 2026-12-06T05:26:08Z
+
+job test: success (2026-12-06T05:25:05Z -> 2026-12-06T05:25:43Z)
+  step  1 Set up job: success
+  step  2 Initialize containers: success
+  step  3 Run actions/checkout@v7: success
+  step  4 Run actions/setup-python@v7: success
+  step  5 Install dependencies: success
+  step  6 Run tests: success
+  step 10 Post Run actions/setup-python@v7: success
+  step 11 Post Run actions/checkout@v7: success
+  step 12 Stop containers: success
+  step 13 Complete job: success
+job build: success (2026-12-06T05:25:46Z -> 2026-12-06T05:26:07Z)
+  step  1 Set up job: success
+  step  2 Run actions/checkout@v7: success
+  step  3 Build the container image: success
+  step  6 Post Run actions/checkout@v7: success
+  step  7 Complete job: success

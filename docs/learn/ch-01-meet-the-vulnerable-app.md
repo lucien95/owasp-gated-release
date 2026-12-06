@@ -747,8 +747,36 @@ Two things to read carefully in this output:
 
 Why it matters: the library was added for a receipt-download feature that was dropped. The code went, the dependency stayed, and it ships in every image. OWASP files this under A03 Software Supply Chain Failures: the risk comes from what you depend on, not from what you wrote. The fixes: remove what you do not use, keep the rest updated, and run a dependency scan on every build, so the next new CVE is caught the day it is published. Chapter 2 makes that scan a pipeline gate.
 
-6. Add a basic pipeline that stays green anyway (*planned*)
-7. Start `VULNERABILITIES.md` (*planned*)
+### Step 6: Add a pipeline that stays green anyway
+
+Why: this is the "before" picture. Most teams' first pipeline checks that the app works, and a green check then gets read as "the app is fine". Step 5 just proved this app is not. The pipeline below runs the tests and builds the image, and it passes with all 11 flaws in place. Chapter 2 adds the gates that should turn it red.
+
+The workflow lives in [`.github/workflows/app-ci.yml`](../../.github/workflows/app-ci.yml). A workflow is a recipe GitHub runs for you: each **job** gets a fresh virtual machine, and each **step** is a shell command or a ready-made **action**.
+
+| Part | What it does | Why |
+| --- | --- | --- |
+| `on: push / pull_request` with `paths:` | Runs when app code or the workflow changes | A documentation commit does not need a build |
+| `workflow_dispatch` | Adds a "Run workflow" button in the Actions tab | Re-run on demand |
+| `permissions: contents: read` | The job's GitHub token can only read the repository | Least privilege: a compromised step cannot push code or change settings |
+| `services: postgres:18` + `--health-cmd pg_isready` | A throwaway PostgreSQL next to the job, waited on until it accepts connections | The tests need a real database, the same version as in the cluster |
+| `setup-python` `3.12`, `cache: pip` | The same Python as the container image; downloaded packages reused between runs | Same version as what ships; faster re-runs |
+| `pytest -v` | Runs the 16 tests, one line per test | The list of passing tests is the evidence |
+| `build` with `needs: test` | Builds the image only after the tests pass | The only "gate" so far, and it checks function, not security |
+
+One decision to note: the actions are referenced by version tag (`@v7`), not by commit SHA. A tag can be moved by whoever controls the action; a SHA cannot. Pipeline attacks are Chapter 8's subject, so SHA pinning arrives there, against a demonstrated risk.
+
+Evidence ([run 47612971519](https://github.com/lucien95/owasp-gated-release/actions/runs/47612971519), [step results from the GitHub API](../evidence/ch-01/01-06-ci-run.txt)):
+
+- Both jobs succeeded on commit `e302578`: `test` in 38 seconds (including the PostgreSQL service), `build` in 21 seconds.
+- `16 passed, 22 warnings in 0.30s`.
+
+![GitHub Actions: the test job lists 16 passing tests and ends with 16 passed, 22 warnings](../evidence/ch-01/01-06-ci-green.png)
+
+Read the warnings, not just the result. Among the 22 is PyJWT's `InsecureKeyLengthWarning: The HMAC key is 8 bytes long, which is below the minimum recommended length of 32 bytes`. That 8-byte key is `changeme`, the flaw behind attacks 3 and 9. The pipeline saw it, printed it, and passed anyway, because a warning does not fail a build. The same is true of the tests: they check what the app is meant to do (alice lists her claims, a manager approves a claim) and never try what an attacker would (a quote in the filter, someone else's claim number, a forged token). Friendly input cannot find injection.
+
+The README now carries the workflow's badge. It says **passing**, on an app with eleven known holes. Chapter 2 starts from that contradiction.
+
+### Step 7: Start `VULNERABILITIES.md` (*planned*)
 
 ## Check your understanding
 
