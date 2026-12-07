@@ -78,11 +78,12 @@ jobs:
         run: pip install semgrep==1.188.0
 
       - name: Scan the vulnerable app
-        # Two public rulesets, downloaded at scan time (never copied into this repo).
-        # Without --error, findings do not fail the job: Step 2 only reports.
+        # Two public rulesets, downloaded at scan time (never copied into this repo),
+        # plus this project's own rules in .semgrep/ (Step 4).
+        # Without --error, findings do not fail the job: this step only reports.
         run: |
           semgrep scan apps/vulnerable \
-            --config p/python --config p/owasp-top-ten \
+            --config p/python --config p/owasp-top-ten --config .semgrep/ \
             --metrics=off \
             --sarif-output=semgrep.sarif \
             --json-output=semgrep.json

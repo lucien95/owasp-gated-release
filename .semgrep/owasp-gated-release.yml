@@ -1,0 +1,55 @@
+# Semgrep rules written for this project (Chapter 2, Step 4).
+# They cover planted flaws the public rulesets missed in the Step 2 baseline.
+# Our own rules: free to read, copy and reuse.
+rules:
+  - id: pickle-loads-untrusted-data
+    languages: [python]
+    severity: ERROR
+    message: >-
+      pickle.load/loads runs any code hidden inside the data. Never unpickle
+      data from a request, upload or other source you do not control. Use a
+      data-only format such as JSON and validate every field.
+    metadata:
+      owasp: "A08:2025 - Software or Data Integrity Failures"
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      planted-flaw: F10
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+
+  - id: fastapi-debug-enabled
+    languages: [python]
+    severity: ERROR
+    message: >-
+      FastAPI is created with debug=True, so unhandled errors return the full
+      stack trace (file paths, library versions, SQL) to whoever caused them.
+      Set debug=False outside a developer's machine and log the details instead.
+    metadata:
+      owasp: "A02:2025 - Security Misconfiguration"
+      cwe: "CWE-489: Active Debug Code"
+      planted-flaw: F07
+    # A FastAPI(...) call with debug=True anywhere among its arguments.
+    pattern: FastAPI(..., debug=True, ...)
+
+  - id: jwt-encode-without-expiry
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A JWT is created from claims that have no "exp" (expiry). The token never
+      stops working, so a stolen one is valid forever. Add a short "exp" and a
+      refresh step.
+    metadata:
+      owasp: "A07:2025 - Authentication Failures"
+      cwe: "CWE-613: Insufficient Session Expiration"
+      planted-flaw: F03
+    patterns:
+      # 1. Some variable is set to a dictionary ...
+      - pattern-inside: |
+          $CLAIMS = {...}
+          ...
+      # 2. ... and that variable is signed into a token ...
+      - pattern: jwt.encode($CLAIMS, ...)
+      # 3. ... but the dictionary has no "exp" key.
+      - pattern-not-inside: |
+          $CLAIMS = {..., "exp": $EXP, ...}
+          ...
