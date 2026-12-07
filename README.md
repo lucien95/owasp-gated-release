@@ -4,7 +4,7 @@
 
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
-> **Status: Chapters 0 and 1 are done; Chapter 2 is in progress.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. Every push is now scanned for secrets, and the code scanner detects 7 of the 11 flaws, checked on every run. See [VULNERABILITIES.md](VULNERABILITIES.md).
+> **Status: Chapters 0, 1 and 2 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. Every push is scanned for secrets, and the code scanner detects 7 of the 11 flaws, a result the pipeline re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). Next: Chapter 3, dependencies, images and SBOM.
 
 ## The problem
 
@@ -26,7 +26,7 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | --- | --- | --- |
 | 0 | Setup and threat model | **Done** (`ch-00`) |
 | 1 | Meet the vulnerable app | **Done** (`ch-01`) |
-| 2 | Secrets and code gates | In progress |
+| 2 | Secrets and code gates | **Done** (`ch-02`) |
 | 3 | Dependencies, images, SBOM | Planned |
 | 4 | Harden the cluster | Planned |
 | 5 | Sign and prove | Planned |

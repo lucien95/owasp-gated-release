@@ -1,6 +1,6 @@
 # Chapter 2: Secrets and code gates
 
-> **Status:** In progress
+> **Status:** Done (tag `ch-02`)
 > **Time:** about 4 hours · **Cost:** $0 · **You will need:** the repository at tag `ch-01`, a GitHub account
 
 ## Goal

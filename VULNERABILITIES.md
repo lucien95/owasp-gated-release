@@ -2,7 +2,7 @@
 
 Every security flaw planted in the vulnerable expense-claims API (`apps/vulnerable/`), how each was proven, and, as the chapters are built, what detects it and what fixes it.
 
-> **Status (Chapter 2, in progress):** all 11 planted flaws are **attacked**, with evidence. **7 are detected** by the code scanner (Semgrep), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
+> **Status (after Chapter 2):** all 11 planted flaws are **attacked**, with evidence. **7 are detected** by the code scanner (Semgrep), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
 
 The flaws are deliberate and the data is synthetic. Do not deploy `apps/vulnerable/` anywhere reachable from the internet. See [ADR-0007](docs/adr/0007-vulnerable-app-as-known-bad-fixture.md).
 
