@@ -1,7 +1,8 @@
-# Application pipeline (ADR-0004): test the app, then build its image.
-# Chapter 1 version: it checks that the app WORKS, not that it is SAFE.
-# All 11 planted flaws pass through it, and the run stays green.
-# Chapter 2 onwards adds the security gates that should turn it red.
+# Application pipeline (ADR-0004): test the app, scan its code, build its image.
+# Chapter 1 added test + build: it checks that the app WORKS, not that it is SAFE.
+# Chapter 2 adds `sast`: Semgrep scans the code and reports to the Security tab.
+# In Step 2 the scan only REPORTS (no tuning, nothing blocks yet), to see
+# honestly which of the 11 planted flaws a code scanner finds on its own.
 name: app-ci
 
 on:
@@ -60,6 +61,54 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  sast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # only this job may upload results to the Security tab
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Semgrep (pinned)
+        run: pip install semgrep==1.188.0
+
+      - name: Scan the vulnerable app
+        # Two public rulesets, downloaded at scan time (never copied into this repo).
+        # Without --error, findings do not fail the job: Step 2 only reports.
+        run: |
+          semgrep scan apps/vulnerable \
+            --config p/python --config p/owasp-top-ten \
+            --metrics=off \
+            --sarif-output=semgrep.sarif \
+            --json-output=semgrep.json
+
+      - name: List what was found
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.load(open("semgrep.json"))["results"]
+          lines = [f"Semgrep found {len(results)} result(s) in apps/vulnerable.", "",
+                   "| File | Line | Rule |", "| --- | --- | --- |"]
+          for r in sorted(results, key=lambda r: (r["path"], r["start"]["line"])):
+              lines.append(f"| {r['path'].replace('apps/vulnerable/', '')} | {r['start']['line']} | {r['check_id'].split('.')[-1]} |")
+          text = "\n".join(lines)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(text + "\n")
+          PY
+
+      - name: Upload results to the Security tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
 
   build:
     needs: test # only build an image from code whose tests passed
