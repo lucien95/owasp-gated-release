@@ -1,0 +1,13 @@
+# Gitleaks configuration, read by the pre-commit hook and by CI.
+# Default rules, plus ONE exception: the deliberate fake-secrets fixture used to
+# prove the scanner still works (Chapter 2, Step 1; same idea as ADR-0007).
+# The exception is one exact path, not a folder or a pattern. The CI job
+# `secrets-smoke-alarm` scans that file WITHOUT this exception and must find
+# exactly 3 secrets, so nothing extra can hide in it.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Planted fake secrets for the scanner smoke-alarm test (exact path only)"
+paths = ['''^tests/secret-fixtures/leaked-config\.env$''']
