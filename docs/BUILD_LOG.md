@@ -2,6 +2,30 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
+## 2026-12-06 to 2026-12-07: Session 7, Chapter 2 Steps 1 to 5
+
+**Goal:** Add secret scanning and code scanning, and find out honestly which of the 11 planted flaws a code scanner catches.
+
+**Done**
+- Step 1: `secrets` workflow: Gitleaks 8.30.1 (same as the pre-commit hook), installed from the official release and checked against its SHA-256, scanning the full Git history on every push
+- Step 2: `sast` job in `app-ci`: Semgrep 1.188.0 with two public rulesets, results to the Security tab. Baseline: 6 findings, 4 of 11 planted flaws (F01, F02, F04, F05), plus the root container, which was not planted
+- Step 4: three project rules (F03 no expiry, F07 debug mode, F10 pickle), each tested against the app and against safe code. Result: 9 findings, 7 of 11
+- Step 5: `.semgrep/expected-findings.txt` and a check that fails the job if any expected flaw is no longer detected (ADR-0007), tested both ways before pushing
+
+**Decisions**
+- Semgrep Community Edition; public rules are referenced by name and downloaded at scan time, never copied into the repository (their licence allows use, not redistribution)
+- Gitleaks without the third-party action; checksum-verified release instead of an image tag
+- `security-events: write` only on the job that uploads results
+- A third workflow, `secrets`, for repository-wide scanning (a refinement of ADR-0004: a secret can land in any file, so it must not sit behind `app-ci`'s `paths:` filter)
+
+**What broke**
+- The first secrets design (a fake-secrets fixture, a one-file exception, a second "smoke-alarm" job and a planned test branch) worked but was withdrawn as too complicated for what it showed. Its fake values stay in history, accepted by fingerprint in `.gitleaksignore`
+- A YAML check caught `run: "$RUNNER_TEMP/gitleaks" git ...` before it reached GitHub: a quoted string followed by more text is invalid YAML
+- The Semgrep rule registry is unreachable from the build workspace, so the baseline was run in CI; local rule tests needed `--disable-version-check`
+- A command chain stopped at a failed `git pull`, so a rule file was never written and its "silent" scan looked like a miss. Checking the error before reading the result caught it
+
+**Next:** close Chapter 2 (decisions table, checkpoint, check-your-understanding, the recorded moments), then Chapter 3: dependencies, images, SBOM.
+
 ## 2026-12-04 to 2026-12-06: Session 6, Chapter 1 closed (Steps 6 and 7)
 
 **Goal:** Finish Chapter 1: a pipeline that stays green, the vulnerabilities matrix, and the chapter page.

@@ -1,0 +1,11 @@
+# Test of the Step 5 check ("Check every expected flaw was detected"), run locally
+# on 2026-12-07 before pushing, by extracting the step's Python from app-ci.yml and
+# feeding it two synthetic Semgrep result files.
+
+Case 1: the 9 results of run #3 (02-04-semgrep-own-rules.txt)
+  -> exit 0
+  -> "All 7 expected flaws detected."
+
+Case 2: the same results with pickle-loads-untrusted-data removed
+  -> exit 1
+  -> "::error::The scanner no longer detects: F10"

@@ -1,0 +1,16 @@
+# Planted flaws the code scanner MUST detect in apps/vulnerable (ADR-0007).
+# If any line here is not found in a scan, the sast job fails: the scanner has
+# stopped catching a flaw it used to catch (for example after a rule update).
+# Matched on file + rule, not line number, so editing nearby code does not break it.
+#
+# flaw  file (in apps/vulnerable)  rule
+F01  app/security.py  md5-used-as-password
+F02  app/auth.py      jwt-python-hardcoded-secret
+F03  app/auth.py      jwt-encode-without-expiry
+F04  app/auth.py      unverified-jwt-decode
+F05  app/claims.py    avoid-sqlalchemy-text
+F07  app/main.py      fastapi-debug-enabled
+F10  app/imports.py   pickle-loads-untrusted-data
+#
+# Not here, on purpose: F06 (IDOR), F08 (self-approval), F09 (no audit log) are
+# logic flaws no code pattern can see; F11 (vulnerable dependency) is Chapter 3.

@@ -12,7 +12,7 @@ A small team ships an expense-claims service: employees submit claims, managers 
 | --- | --- | --- | --- |
 | 0 | [Setup and threat model](ch-00-setup-and-threat-model.md) | A 3-node cluster on your laptop, and the attacks we plan to stop | Done |
 | 1 | [Meet the vulnerable app](ch-01-meet-the-vulnerable-app.md) | Ten OWASP attacks done by hand, and a pipeline that stays green anyway | Done |
-| 2 | Secrets and code gates | The vulnerable branch blocked before it builds | Planned |
+| 2 | [Secrets and code gates](ch-02-secrets-and-code-gates.md) | Which of the 11 flaws a code scanner catches, and a gate that proves it still does | In progress |
 | 3 | Dependencies, images, SBOM | A known CVE and a root container flagged | Planned |
 | 4 | Harden the cluster | A privileged pod rejected at the door | Planned |
 | 5 | Sign and prove | An unsigned image refused by the cluster | Planned |

@@ -1,8 +1,8 @@
 # Application pipeline (ADR-0004): test the app, scan its code, build its image.
 # Chapter 1 added test + build: it checks that the app WORKS, not that it is SAFE.
 # Chapter 2 adds `sast`: Semgrep scans the code and reports to the Security tab.
-# In Step 2 the scan only REPORTS (no tuning, nothing blocks yet), to see
-# honestly which of the 11 planted flaws a code scanner finds on its own.
+# The job passes only if the scanner still detects every planted flaw listed in
+# .semgrep/expected-findings.txt (ADR-0007: the vulnerable app is a known-bad sample).
 name: app-ci
 
 on:
@@ -102,6 +102,31 @@ jobs:
           print(text)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write(text + "\n")
+          PY
+
+      - name: Check every expected flaw was detected (ADR-0007)
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          found = {(r["path"].replace("apps/vulnerable/", ""), r["check_id"].split(".")[-1])
+                   for r in json.load(open("semgrep.json"))["results"]}
+          rows, missing = ["| Flaw | File | Rule | Detected |", "| --- | --- | --- | --- |"], []
+          for line in open(".semgrep/expected-findings.txt"):
+              if not line.strip() or line.startswith("#"):
+                  continue
+              flaw, path, rule = line.split()
+              ok = (path, rule) in found
+              rows.append(f"| {flaw} | {path} | {rule} | {'yes' if ok else '**NO**'} |")
+              if not ok:
+                  missing.append(flaw)
+          report = "\n".join(["", "### Expected detections", ""] + rows)
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(report + "\n")
+          if missing:
+              print(f"::error::The scanner no longer detects: {', '.join(missing)}")
+              sys.exit(1)
+          print(f"All {len(rows) - 2} expected flaws detected.")
           PY
 
       - name: Upload results to the Security tab
