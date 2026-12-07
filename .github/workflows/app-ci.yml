@@ -1,4 +1,4 @@
-# Application pipeline (ADR-0004): test the app, scan its code, build its image.
+# Application pipeline (ADR-0004): test the app, scan its code, build and scan its image.
 # Chapter 1 added test + build: it checks that the app WORKS, not that it is SAFE.
 # Chapter 2 adds `sast`: Semgrep scans the code and reports to the Security tab.
 # The job passes only if the scanner still detects every planted flaw listed in
@@ -139,8 +139,83 @@ jobs:
   build:
     needs: test # only build an image from code whose tests passed
     runs-on: ubuntu-latest
+    env:
+      # Trivy is pinned to a release that had been public for a month when chosen
+      # (Trivy's own releases were hijacked in March 2026; see Chapter 3), and is
+      # verified against the release's published checksum, like Gitleaks.
+      TRIVY_VERSION: "0.76.2"
+      TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
     steps:
       - uses: actions/checkout@v7
 
       - name: Build the container image
         run: docker build -t claims-api:vulnerable apps/vulnerable
+
+      - name: Install Trivy (pinned, checksum-verified)
+        run: |
+          curl -sSfL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum --check
+          tar -xzf trivy.tgz -C "$RUNNER_TEMP" trivy
+
+      # Chapter 3 baseline: the three scans only REPORT; nothing blocks yet.
+      - name: Scan the dependencies (requirements.txt)
+        run: $RUNNER_TEMP/trivy fs apps/vulnerable --scanners vuln --format json --output deps.json
+
+      - name: Scan the built image (OS packages and Python packages)
+        run: $RUNNER_TEMP/trivy image claims-api:vulnerable --scanners vuln --format json --output image.json
+
+      - name: Scan the Dockerfile for misconfiguration
+        run: $RUNNER_TEMP/trivy config apps/vulnerable --format json --output config.json
+
+      - name: Generate the SBOM (CycloneDX)
+        run: $RUNNER_TEMP/trivy image claims-api:vulnerable --format cyclonedx --output sbom.cdx.json
+
+      - name: List what was found
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, collections
+          out = []
+          def vulns(path):
+              rows = []
+              for res in json.load(open(path)).get("Results", []) or []:
+                  for v in res.get("Vulnerabilities", []) or []:
+                      rows.append((res.get("Type", ""), v["PkgName"], v["InstalledVersion"], v["VulnerabilityID"], v.get("Severity", ""), v.get("FixedVersion", "") or "none"))
+              return rows
+          deps = vulns("deps.json")
+          out += [f"### Dependencies (requirements.txt): {len(deps)} known vulnerabilities", "",
+                  "| Package | Version | Vulnerability | Severity | Fixed in |", "| --- | --- | --- | --- | --- |"]
+          out += [f"| {p} | {iv} | {vid} | {sev} | {fx} |" for _, p, iv, vid, sev, fx in sorted(set(deps))]
+          img = vulns("image.json")
+          by_sev = collections.Counter(r[4] for r in set(img))
+          fixable = sum(1 for r in set(img) if r[5] != "none")
+          out += ["", f"### Built image: {len(set(img))} known vulnerabilities ({fixable} with a fix available)", "",
+                  "| Severity | Count |", "| --- | --- |"]
+          out += [f"| {s} | {by_sev[s]} |" for s in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"] if by_sev[s]]
+          by_type = collections.Counter(r[0] for r in set(img))
+          out += ["", "By source: " + ", ".join(f"{t}: {n}" for t, n in by_type.items())]
+          mis = []
+          for res in json.load(open("config.json")).get("Results", []) or []:
+              for m in res.get("Misconfigurations", []) or []:
+                  mis.append((res.get("Target", ""), m.get("ID", ""), m.get("AVDID", ""), m.get("Severity", ""), m.get("Title", "")))
+          out += ["", f"### Dockerfile: {len(mis)} misconfiguration(s)", "",
+                  "| File | ID | Severity | Title |", "| --- | --- | --- | --- |"]
+          out += [f"| {t} | {i} ({a}) | {s} | {ti} |" for t, i, a, s, ti in mis]
+          sbom = json.load(open("sbom.cdx.json"))
+          out += ["", f"### SBOM: {len(sbom.get('components', []))} components listed (CycloneDX {sbom.get('specVersion')}), saved as an artifact of this run"]
+          text = "\n".join(out)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(text + "\n")
+          PY
+
+      - name: Keep the reports and the SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chapter-3-scan-reports
+          path: |
+            deps.json
+            image.json
+            config.json
+            sbom.cdx.json
