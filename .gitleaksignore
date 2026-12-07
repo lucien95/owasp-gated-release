@@ -1,0 +1,7 @@
+# Known, accepted Gitleaks findings. Each line is one finding in one specific commit.
+# These three are FAKE values, committed on purpose in 388355c during a test that
+# was later removed (Chapter 2, Step 1). They stay in Git history, so they are
+# listed here. Any new secret, anywhere, is still reported.
+388355cd099a1c748ff800803a52a143b3f9707a:tests/secret-fixtures/leaked-config.env:generic-api-key:6
+388355cd099a1c748ff800803a52a143b3f9707a:tests/secret-fixtures/leaked-config.env:generic-api-key:7
+388355cd099a1c748ff800803a52a143b3f9707a:tests/secret-fixtures/leaked-config.env:generic-api-key:8
