@@ -1,0 +1,43 @@
+# app-ci run #4, read from the GitHub API on 2026-12-07T20:41Z
+# https://github.com/lucien95/owasp-gated-release/actions/runs/47913351200
+# Started by hand (workflow_dispatch): the push-triggered run was lost during a GitHub Actions incident on 2026-12-07.
+
+name: app-ci
+event: workflow_dispatch
+head_branch: main
+head_sha: 6759ffab3b78faabc714f2a83e1e8ee71fc7b1f4
+status: completed
+conclusion: success
+run_started_at: 2026-12-07T20:36:28Z
+updated_at: 2026-12-07T20:37:39Z
+
+job test: success (2026-12-07T20:36:33Z -> 2026-12-07T20:37:09Z)
+  step  1 Set up job: success
+  step  2 Initialize containers: success
+  step  3 Run actions/checkout@v7: success
+  step  4 Run actions/setup-python@v7: success
+  step  5 Install dependencies: success
+  step  6 Run tests: success
+  step 10 Post Run actions/setup-python@v7: success
+  step 11 Post Run actions/checkout@v7: success
+  step 12 Stop containers: success
+  step 13 Complete job: success
+job sast: success (2026-12-07T20:36:33Z -> 2026-12-07T20:37:07Z)
+  step  1 Set up job: success
+  step  2 Run actions/checkout@v7: success
+  step  3 Run actions/setup-python@v7: success
+  step  4 Install Semgrep (pinned): success
+  step  5 Scan the vulnerable app: success
+  step  6 List what was found: success
+  step  7 Check every expected flaw was detected (ADR-0007): success
+  step  8 Upload results to the Security tab: success
+  step 14 Post Upload results to the Security tab: success
+  step 15 Post Run actions/setup-python@v7: success
+  step 16 Post Run actions/checkout@v7: success
+  step 17 Complete job: success
+job build: success (2026-12-07T20:37:12Z -> 2026-12-07T20:37:39Z)
+  step  1 Set up job: success
+  step  2 Run actions/checkout@v7: success
+  step  3 Build the container image: success
+  step  6 Post Run actions/checkout@v7: success
+  step  7 Complete job: success

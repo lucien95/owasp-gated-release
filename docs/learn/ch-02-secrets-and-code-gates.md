@@ -1,7 +1,7 @@
 # Chapter 2: Secrets and code gates
 
 > **Status:** In progress
-> **Time:** about 4 hours so far · **Cost:** $0 · **You will need:** the repository at tag `ch-01`, a GitHub account
+> **Time:** about 4 hours · **Cost:** $0 · **You will need:** the repository at tag `ch-01`, a GitHub account
 
 ## Goal
 
@@ -157,3 +157,60 @@ Tested locally before pushing, by running the step's own code on two result file
 - the nine results of run #3 → exit 0, "All 7 expected flaws detected."
 - the same results without the pickle rule → exit 1, "The scanner no longer detects: F10"
 
+In CI (app-ci run #4, [47913351200](https://github.com/lucien95/owasp-gated-release/actions/runs/47913351200)): the step "Check every expected flaw was detected (ADR-0007)" passed, and the run's summary lists all seven flaws as detected. Evidence: [`02-05-expected-findings-ci.txt`](../evidence/ch-02/02-05-expected-findings-ci.txt).
+
+![app-ci run #4: the Expected detections table lists F01, F02, F03, F04, F05, F07 and F10, each detected](../evidence/ch-02/02-05-expected-detections.png)
+
+That run was started by hand. The run triggered by the push was lost during a GitHub Actions incident on 7 December 2026: it never started, and GitHub's status page reported Actions problems at the time. The **Run workflow** button (`workflow_dispatch`, added in Chapter 1) ran the same jobs on the same commit, which is why the evidence shows `event: workflow_dispatch`.
+
+## Break it, catch it, fix it, prove it
+
+1. **Break it:** done in Chapter 1 (11 flaws, 10 attacks).
+2. **Catch it:** **7 of 11** flaws are now detected by the code scanner, and the pipeline proves on every run that they still are. The other 4 need other tools: tests and design rules for F06, F08 and F09; dependency scanning (Chapter 3) for F11.
+3. **Fix it:** not yet. The hardened app comes in later chapters.
+4. **Prove it:** not yet. The hardened app must scan clean of these findings, and every Chapter 1 attack must fail against it.
+
+## Decisions and tradeoffs
+
+| Decision | Chosen | Rejected | Why | ADR |
+| --- | --- | --- | --- | --- |
+| Code scanner | Semgrep Community Edition | Opengrep (a fully open fork); a paid scanner | Free, widely used and asked about in job descriptions; the engine is open source (LGPL 2.1) | — |
+| Public rules | Referenced by name, downloaded at scan time | Copied into the repository | Semgrep's maintained rules are licensed for use, not redistribution | — |
+| Installing Gitleaks in CI | Official release, pinned to the hook's version, verified by SHA-256 | The `gitleaks-action`; a Docker image by tag | No third-party JavaScript holding the token; a checksum cannot be moved the way a tag can | — |
+| Where secret scanning runs | A third workflow, `secrets`, on every push | Inside `app-ci` | `app-ci` only runs when app code changes; a secret can land in any file. A refinement of ADR-0004 | [0004](../adr/0004-separate-application-and-platform-pipelines.md) |
+| Upload permission | `security-events: write` on the `sast` job only | On the whole workflow | Least privilege per job | — |
+| Demonstrating the secret scanner | Kept simple: one job; the hook blocking a fake secret locally is the demo | A fake-secrets fixture, a one-file exception and a "smoke-alarm" job | The extra parts only demonstrated a control, and made the setup harder to explain | — |
+| Proving the code scanner | An expected-findings list checked on every run | Trusting the scanner once | Rules change; a scanner that silently stops catching a flaw should turn the pipeline red | [0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md) |
+
+## What broke
+
+1. **The first secret-scanning design was too complicated.** A fake-secrets file, a one-file exception, a second job counting exactly three findings, and a planned test branch. It worked, and it was withdrawn: four moving parts to demonstrate one control. Its fake values stay in Git history and are accepted by fingerprint in `.gitleaksignore`.
+2. **Invalid YAML caught before pushing.** `run: "$RUNNER_TEMP/gitleaks" git . --redact` starts a quoted string and then continues after the closing quote. A local YAML check caught it; GitHub would have refused the whole workflow.
+3. **The rule registry was unreachable from the build workspace**, so the baseline scan was run in CI instead, and local rule tests needed `--disable-version-check`.
+4. **A "silent" scan that was really a missing file.** A command chain stopped at a failed `git pull` before the rule file was written, so the scan found nothing and looked like a miss. Lesson: read the error before reading the result.
+5. **A GitHub Actions incident.** After the Step 5 push, the `secrets` run sat queued for over an hour and the `app-ci` run was never created. Both were started by hand once GitHub recovered.
+
+## Checkpoint
+
+- [x] Every push scans the full Git history for secrets ([`secrets.yml`](../../.github/workflows/secrets.yml))
+- [x] Semgrep scans the app on every relevant change, with results in the Security tab
+- [x] Baseline recorded honestly: 4 of 11 flaws with public rules only
+- [x] Three project rules, each tested against the app and against safe code: 7 of 11
+- [x] The `sast` job fails if any of the 7 is no longer detected; tested both ways locally and passing in CI
+- [x] [`VULNERABILITIES.md`](../../VULNERABILITIES.md) shows which gate detects which flaw, with links to the runs
+
+## Check your understanding
+
+1. The pre-commit hook already blocks secrets. Name two ways a secret can still reach GitHub, and say which control catches each.
+2. Why does the secrets job fetch the whole Git history (`fetch-depth: 0`)? What would it miss without it?
+3. Semgrep found F05 with a rule that fires on any use of `text()`. Why is that a problem when the hardened app is scanned, and what would you do about it?
+4. Why can no code-pattern rule find F08 (self-approval)? What kind of check can?
+5. The `sast` job is green on an app with seven detected flaws. Explain why that green result is a good sign, not a bad one.
+
+## Clean up
+
+Nothing to clean up: this chapter changes only workflows and rules in the repository. Findings stay open in the Security tab until the code changes; that is intended.
+
+## Next
+
+Chapter 3: Dependencies, images and SBOM. The two findings this chapter could not reach: the vulnerable library (F11) and the container running as root, found by scanning the dependencies and the built image, and a bill of materials listing everything the image contains.
