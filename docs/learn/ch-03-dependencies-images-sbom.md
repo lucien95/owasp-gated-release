@@ -1,7 +1,7 @@
 # Chapter 3: Dependencies, images and SBOM
 
-> **Status:** In progress
-> **Time:** about 2 hours so far · **Cost:** $0 · **You will need:** the repository at tag `ch-02`, a GitHub account
+> **Status:** Done (tag `ch-03`)
+> **Time:** about 3 hours · **Cost:** $0 · **You will need:** the repository at tag `ch-02`, a GitHub account
 
 ## Goal
 
@@ -111,3 +111,57 @@ Tested locally before pushing, by running the step's own code on two result file
 
 - the real result of run #5 → exit 0, "All 3 expected findings reported."
 - the same result without the root finding → exit 1, "Trivy no longer reports: ROOT DS-0002"
+
+In CI (app-ci run #6, [47962555786](https://github.com/lucien95/owasp-gated-release/actions/runs/47962555786)): all three expected findings reported, and the job passed.
+
+![app-ci run #6: the Expected findings table lists CVE-2024-35195, CVE-2024-47081 and DS-0002, each reported](../evidence/ch-03/03-05-expected-findings.png)
+
+## Break it, catch it, fix it, prove it
+
+1. **Break it:** done in Chapter 1.
+2. **Catch it:** **8 of 11** planted flaws are now detected (Chapter 2's seven plus F11), and the root container too. The pipeline re-proves both chapters' findings on every run. F06, F08 and F09 remain: logic and design flaws no scanner reads.
+3. **Fix it:** not yet. The hardened app comes in a later chapter, including the base-image decision.
+4. **Prove it:** not yet.
+
+## Decisions and tradeoffs
+
+| Decision | Chosen | Rejected | Why |
+| --- | --- | --- | --- |
+| Tool | Trivy, for dependencies, image, Dockerfile and SBOM | pip-audit + Grype + Syft | One tool to learn, explain and update |
+| How Trivy is installed | Release binary, checksum-verified, no GitHub Action | `trivy-action` by tag | The March 2026 attack moved the action's tags; no action, no tag to move |
+| Which Trivy version | `0.76.2`, a month old when chosen | The newest, `0.77.0` (six days old) | A checksum proves you got the published file, not that the release is safe; a cooldown gives time for a bad release to be caught |
+| What fails the build | Only a missing **expected** finding | Any HIGH or CRITICAL vulnerability | 237 of 246 image findings come from the base image and none was planted; a build that is always red teaches people to ignore red ([ADR-0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md)) |
+| GitHub Dependabot alerts | Off for now | On | One source of truth for dependency findings; one click to turn on later |
+| Where the SBOM lives | An artifact of each run | Committed to Git | It describes one build; it changes whenever the image does |
+
+## What broke
+
+1. **The first scan was mostly noise, by design.** 246 findings, three planted. That is the base image, not a bug in the setup, and it changed what the gate checks.
+2. **A deprecation warning.** `upload-artifact@v4` runs on Node.js 20, which GitHub's runners are retiring. The current major version, `v7`, removed the warning.
+3. **A cosmetic gap.** This Trivy version leaves one of its two ID fields empty, which printed `DS-0002 ()` in the summary. The empty field is no longer shown.
+4. **The vulnerability database is unreachable from the build workspace**, so, as with Semgrep, the first real scan ran in CI. The summary code and the check were tested locally on sample reports before pushing.
+
+## Checkpoint
+
+- [x] Trivy installed from its official release, pinned and checksum-verified, without a GitHub Action
+- [x] Dependencies, image and Dockerfile scanned on every relevant change, with a summary on the run page
+- [x] F11 (`requests 2.31.0`, three CVEs) and the root container reported
+- [x] SBOM generated and kept with each run
+- [x] The `build` job fails if an expected finding is no longer reported; tested both ways locally and passing in CI
+- [x] [`VULNERABILITIES.md`](../../VULNERABILITIES.md) updated
+
+## Check your understanding
+
+1. Chapter 2's scanner could not find F11. Why not, and what does SCA read that SAST does not?
+2. The image has 246 known vulnerabilities and you planted 3. Where do the others come from, and why would failing the build on "any HIGH" be a bad gate?
+3. Trivy was itself compromised in March 2026. Name the two protections in this pipeline, and what each one does and does not protect against.
+4. A new critical vulnerability is announced in a library you might use. How does an SBOM help you answer "are we affected?"
+5. CVE-2026-25645 did not exist when F11 was planted. What does that say about pinning a dependency and never revisiting it?
+
+## Clean up
+
+Nothing to clean up. Run artifacts (the reports and the SBOM) expire automatically after GitHub's retention period; the summary tables and the evidence files in this repository remain.
+
+## Next
+
+Chapter 4: Harden the cluster. The root container is now detected in the pipeline; next, the cluster itself refuses to run it.

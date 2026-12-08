@@ -2,7 +2,7 @@
 
 Every security flaw planted in the vulnerable expense-claims API (`apps/vulnerable/`), how each was proven, and, as the chapters are built, what detects it and what fixes it.
 
-> **Status (after Chapter 2):** all 11 planted flaws are **attacked**, with evidence. **7 are detected** by the code scanner (Semgrep), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
+> **Status (after Chapter 3):** all 11 planted flaws are **attacked**, with evidence. **8 are detected**: 7 by the code scanner (Semgrep) and F11 by the dependency scanner (Trivy), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
 
 The flaws are deliberate and the data is synthetic. Do not deploy `apps/vulnerable/` anywhere reachable from the internet. See [ADR-0007](docs/adr/0007-vulnerable-app-as-known-bad-fixture.md).
 
@@ -20,7 +20,7 @@ The flaws are deliberate and the data is synthetic. Do not deploy `apps/vulnerab
 | F08 | A06 Insecure Design | Approver's role is checked, but not that the approver is not the owner | `app/claims.py:87` | [8](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-8-approving-your-own-expenses-with-no-trace-f08--f09): bob approves his own 1899.00 claim, carol pays it | [txt](docs/evidence/ch-01/01-05-selfapprove.txt) · [paid](docs/evidence/ch-01/01-05-selfapprove-paid.txt) · [png](docs/evidence/ch-01/01-05-selfapprove.png) | **Not detected** by Semgrep (design flaw), as expected. Expected: a test in the hardened app | Planned: separation of duties (approver ≠ owner, ideally the owner's manager) |
 | F09 | A09 Security Logging and Alerting Failures | Approvals and payments leave no audit record | `app/claims.py:94` | [8](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-8-approving-your-own-expenses-with-no-trace-f08--f09): the log shows three anonymous `200 OK` lines | [txt](docs/evidence/ch-01/01-05-nolog.txt) | **Not detected** by Semgrep (missing code), as expected. Expected: audit events and alerting, Ch 9 | Planned: audit record per approval and payment, append-only |
 | F10 | A08 Software or Data Integrity Failures | Import endpoint calls `pickle.loads` on uploaded data | `app/imports.py:35` | [9](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-9-running-code-on-the-server-f02--f10--f06-a-chain): with a forged finance token, the server runs `id`: `uid=0(root)` | [txt](docs/evidence/ch-01/01-05-rce.txt) · [png](docs/evidence/ch-01/01-05-rce.png) | **Detected:** Semgrep `pickle-loads-untrusted-data` (own rule, Ch 2 Step 4), [run #3](https://github.com/lucien95/owasp-gated-release/actions/runs/47752151806) | Planned: JSON/CSV with validated fields; never unpickle untrusted data |
-| F11 | A03 Software Supply Chain Failures | `requests==2.31.0` pinned, never imported, with published CVEs | `requirements.txt:11` | [10](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-10-a-vulnerable-library-nobody-uses-f11): pip-audit lists CVE-2024-35195, CVE-2024-47081, CVE-2026-25645 | [txt](docs/evidence/ch-01/01-05-deps.txt) · [png](docs/evidence/ch-01/01-05-deps.png) | Not in scope for SAST. Expected: SCA (pip-audit / Trivy), Ch 3 | Planned: remove; scan dependencies on every build |
+| F11 | A03 Software Supply Chain Failures | `requests==2.31.0` pinned, never imported, with published CVEs | `requirements.txt:11` | [10](docs/learn/ch-01-meet-the-vulnerable-app.md#attack-10-a-vulnerable-library-nobody-uses-f11): pip-audit lists CVE-2024-35195, CVE-2024-47081, CVE-2026-25645 | [txt](docs/evidence/ch-01/01-05-deps.txt) · [png](docs/evidence/ch-01/01-05-deps.png) | **Detected:** Trivy dependency scan (CVE-2024-35195, CVE-2024-47081, CVE-2026-25645), [run #6](https://github.com/lucien95/owasp-gated-release/actions/runs/47962555786). Not in scope for SAST | Planned: remove; scan dependencies on every build |
 
 Paths in "Where" are relative to `apps/vulnerable/`. Line numbers are those at tag `ch-01`.
 
@@ -32,7 +32,7 @@ These were not planted on purpose, but the attacks showed they matter. They are 
 
 | Finding | Seen in | Planned |
 | --- | --- | --- |
-| The API container runs as `root` (no `USER` in the Dockerfile) | Attack 9: `uid=0(root)`; **detected** by Semgrep `missing-user` ([run #3](https://github.com/lucien95/owasp-gated-release/actions/runs/47752151806)) | Image scanning (Ch 3), refused by cluster policy (Ch 4) |
+| The API container runs as `root` (no `USER` in the Dockerfile) | Attack 9: `uid=0(root)`; **detected** by Trivy `DS-0002` ([run #6](https://github.com/lucien95/owasp-gated-release/actions/runs/47962555786)) and by Semgrep `missing-user` ([run #3](https://github.com/lucien95/owasp-gated-release/actions/runs/47752151806)) | Image scanning (Ch 3), refused by cluster policy (Ch 4) |
 | The database password is in plain text in Git (`infrastructure/k8s/vulnerable/10-db.yaml`, and the CI service) | Step 4b | Moved to a Kubernetes Secret (Ch 4) |
 | GitHub Actions are referenced by tag, not by commit SHA | Step 6 | Pinned by SHA as a pipeline-hardening fix (Ch 8) |
 
@@ -45,8 +45,8 @@ These were not planted on purpose, but the attacks showed they matter. They are 
 | | Flaws |
 | --- | --- |
 | Detected by the code scanner (Semgrep), checked on every run ([`.semgrep/expected-findings.txt`](.semgrep/expected-findings.txt)) | F01, F02, F03, F04, F05, F07, F10 |
-| Not detectable by a code pattern (logic or design) | F06, F08, F09 |
-| Not in scope for code scanning (dependency) | F11 |
+| Not detectable by a scanner (logic or design) | F06, F08, F09 |
+| Detected by the dependency scanner (Trivy), checked on every run ([`.trivy/expected-findings.txt`](.trivy/expected-findings.txt)) | F11 |
 
 Four of the seven were found by Semgrep's public rules; three (F03, F07, F10) needed rules written for this project ([Chapter 2, Step 4](docs/learn/ch-02-secrets-and-code-gates.md#step-4-write-rules-for-the-misses-a-pattern-can-catch)).
 

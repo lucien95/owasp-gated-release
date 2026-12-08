@@ -2,6 +2,29 @@
 
 One entry per working session, newest first. What we set out to do, what happened, including what broke, and what comes next.
 
+## 2026-12-07: Session 8, Chapter 3 (dependencies, images, SBOM)
+
+**Goal:** Catch what code scanning cannot reach (F11 and the root container) and list everything inside the image.
+
+**Done**
+- Trivy 0.76.2 in the `build` job: dependency scan, image scan, Dockerfile scan and a CycloneDX SBOM, with a summary on the run page and the reports kept as an artifact
+- Baseline: F11's three CVEs and the root user (`DS-0002`) reported; 246 vulnerabilities in the image, 237 from the Debian base image, none planted; SBOM of 111 components
+- `.trivy/expected-findings.txt` and a check that fails the build if an expected finding is no longer reported, tested both ways and passing in CI (run #6)
+- `VULNERABILITIES.md`: 8 of 11 planted flaws detected
+
+**Decisions**
+- One tool (Trivy) for four jobs
+- Trivy installed from its release binary, checksum-verified, no GitHub Action, and pinned to a month-old release: Trivy's own releases and action tags were hijacked in March 2026
+- The build fails only on a missing expected finding, not on base-image vulnerabilities
+- Dependabot alerts stay off for now
+
+**What broke**
+- `upload-artifact@v4` triggered a Node.js 20 deprecation warning; `v7` fixed it
+- Trivy left one ID field empty, printing `DS-0002 ()`; the display was fixed
+- The vulnerability database is unreachable from the build workspace, so the first scan ran in CI
+
+**Next:** tag `ch-03`; then the outstanding content work before the first publication (Chapter 1 mock interview, Chapter 2 and 3 recordings, OWASP fact check, channel decision).
+
 ## 2026-12-06 to 2026-12-07: Session 7, Chapter 2 Steps 1 to 5
 
 **Goal:** Add secret scanning and code scanning, and find out honestly which of the 11 planted flaws a code scanner catches.

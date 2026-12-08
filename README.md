@@ -4,7 +4,7 @@
 
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
-> **Status: Chapters 0, 1 and 2 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. Every push is scanned for secrets, and the code scanner detects 7 of the 11 flaws, a result the pipeline re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). Next: Chapter 3, dependencies, images and SBOM.
+> **Status: Chapters 0 to 3 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. The pipeline scans every push for secrets, scans the code (Semgrep) and the dependencies, image and Dockerfile (Trivy), produces an SBOM, and detects 8 of the 11 flaws, a result it re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). Next: Chapter 4, harden the cluster.
 
 ## The problem
 
@@ -27,7 +27,7 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | 0 | Setup and threat model | **Done** (`ch-00`) |
 | 1 | Meet the vulnerable app | **Done** (`ch-01`) |
 | 2 | Secrets and code gates | **Done** (`ch-02`) |
-| 3 | Dependencies, images, SBOM | In progress |
+| 3 | Dependencies, images, SBOM | **Done** (`ch-03`) |
 | 4 | Harden the cluster | Planned |
 | 5 | Sign and prove | Planned |
 | 6 | The release decision and GitOps | Planned |
