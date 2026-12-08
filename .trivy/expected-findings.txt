@@ -1,0 +1,13 @@
+# Findings Trivy MUST report for apps/vulnerable (ADR-0007, Chapter 3).
+# If any line is missing from a scan, the build job fails: the scanner has
+# stopped catching something it used to catch.
+#
+# flaw  report  finding
+F11   deps    CVE-2024-35195
+F11   deps    CVE-2024-47081
+ROOT  config  DS-0002
+#
+# deps   = `trivy fs` on requirements.txt (F11: requests 2.31.0)
+# config = `trivy config` on the Dockerfile (DS-0002: image user should not be root;
+#          not one of the 11 planted flaws, found by the attacks in Chapter 1)
+# The ~240 base-image vulnerabilities are reported, not checked: none were planted.

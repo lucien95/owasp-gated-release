@@ -157,7 +157,8 @@ jobs:
           echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum --check
           tar -xzf trivy.tgz -C "$RUNNER_TEMP" trivy
 
-      # Chapter 3 baseline: the three scans only REPORT; nothing blocks yet.
+      # The scans report everything; the job fails only if an EXPECTED finding
+      # (planted, listed in .trivy/expected-findings.txt) is no longer reported.
       - name: Scan the dependencies (requirements.txt)
         run: $RUNNER_TEMP/trivy fs apps/vulnerable --scanners vuln --format json --output deps.json
 
@@ -200,7 +201,7 @@ jobs:
                   mis.append((res.get("Target", ""), m.get("ID", ""), m.get("AVDID", ""), m.get("Severity", ""), m.get("Title", "")))
           out += ["", f"### Dockerfile: {len(mis)} misconfiguration(s)", "",
                   "| File | ID | Severity | Title |", "| --- | --- | --- | --- |"]
-          out += [f"| {t} | {i} ({a}) | {s} | {ti} |" for t, i, a, s, ti in mis]
+          out += [f"| {t} | {i}{' (' + a + ')' if a else ''} | {s} | {ti} |" for t, i, a, s, ti in mis]
           sbom = json.load(open("sbom.cdx.json"))
           out += ["", f"### SBOM: {len(sbom.get('components', []))} components listed (CycloneDX {sbom.get('specVersion')}), saved as an artifact of this run"]
           text = "\n".join(out)
@@ -209,9 +210,39 @@ jobs:
               f.write(text + "\n")
           PY
 
+      - name: Check every expected finding was reported (ADR-0007)
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          found = {"deps": set(), "config": set()}
+          for res in json.load(open("deps.json")).get("Results", []) or []:
+              for v in res.get("Vulnerabilities", []) or []:
+                  found["deps"].add(v["VulnerabilityID"])
+          for res in json.load(open("config.json")).get("Results", []) or []:
+              for m in res.get("Misconfigurations", []) or []:
+                  found["config"].add(m.get("ID", ""))
+          rows, missing = ["| Flaw | Report | Finding | Reported |", "| --- | --- | --- | --- |"], []
+          for line in open(".trivy/expected-findings.txt"):
+              if not line.strip() or line.startswith("#"):
+                  continue
+              flaw, report, finding = line.split()
+              ok = finding in found[report]
+              rows.append(f"| {flaw} | {report} | {finding} | {'yes' if ok else '**NO**'} |")
+              if not ok:
+                  missing.append(f"{flaw} {finding}")
+          report = "\n".join(["", "### Expected findings", ""] + rows)
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(report + "\n")
+          if missing:
+              print(f"::error::Trivy no longer reports: {', '.join(missing)}")
+              sys.exit(1)
+          print(f"All {len(rows) - 2} expected findings reported.")
+          PY
+
       - name: Keep the reports and the SBOM
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chapter-3-scan-reports
           path: |

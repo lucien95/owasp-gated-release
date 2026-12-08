@@ -27,7 +27,7 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | 0 | Setup and threat model | **Done** (`ch-00`) |
 | 1 | Meet the vulnerable app | **Done** (`ch-01`) |
 | 2 | Secrets and code gates | **Done** (`ch-02`) |
-| 3 | Dependencies, images, SBOM | Planned |
+| 3 | Dependencies, images, SBOM | In progress |
 | 4 | Harden the cluster | Planned |
 | 5 | Sign and prove | Planned |
 | 6 | The release decision and GitOps | Planned |

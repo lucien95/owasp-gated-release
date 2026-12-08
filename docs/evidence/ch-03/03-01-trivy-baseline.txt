@@ -1,0 +1,27 @@
+# First Trivy scans (Chapter 3, Steps 1-4): report only.
+# app-ci run #5 (47929372181) on commit 27c8282, job `build`, Trivy 0.76.2.
+# Transcribed from the job summary (screenshots: 03-01-trivy-baseline-1.png, -2.png).
+# The four raw reports (deps.json, image.json, config.json, sbom.cdx.json) are in the
+# run's artifact `chapter-3-scan-reports` (GitHub keeps artifacts for a limited time).
+
+## Dependencies (requirements.txt): 3 known vulnerabilities
+| Package  | Version | Vulnerability   | Severity | Fixed in | Planted |
+| requests | 2.31.0  | CVE-2024-35195  | MEDIUM   | 2.32.0   | F11 |
+| requests | 2.31.0  | CVE-2024-47081  | MEDIUM   | 2.32.4   | F11 |
+| requests | 2.31.0  | CVE-2026-25645  | MEDIUM   | 2.33.0   | F11 (published after the flaw was planted) |
+
+## Built image (claims-api:vulnerable): 246 known vulnerabilities, 51 with a fix available
+| Severity | Count |
+| HIGH     | 54 |
+| MEDIUM   | 90 |
+| LOW      | 90 |
+| UNKNOWN  | 12 |
+By source: debian (OS packages of the python:3.12-slim base image): 237; python-pkg: 9.
+None of the 237 OS-package vulnerabilities was planted.
+
+## Dockerfile: 2 misconfigurations
+| ID      | Severity | Title                           | Planted |
+| DS-0002 | HIGH     | Image user should not be 'root' | no, but found by the Chapter 1 attacks (uid=0(root)) |
+| DS-0026 | LOW      | No HEALTHCHECK defined          | no |
+
+## SBOM: 111 components (CycloneDX 1.7), saved in the run's artifact.
