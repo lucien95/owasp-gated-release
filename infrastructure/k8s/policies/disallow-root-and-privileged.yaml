@@ -1,0 +1,74 @@
+# Chapter 4 (ADR-0008): refuse pods that run as root or as privileged.
+#
+# Why: a privileged container can do almost anything the host node can do, and a
+# container running as root makes any code-execution bug (Chapter 1's flaws) far
+# worse. OWASP Top 10:2025 A02 Security Misconfiguration.
+#
+# How it works: Kyverno sits in the API server's admission path. Every new or
+# changed Pod (and, via autogen, every Deployment) is checked against the CEL
+# expressions below. If any expression is false, the request is denied with the
+# message shown, and nothing is created.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-root-and-privileged
+spec:
+  # Deny = block the request. (Audit would only record a violation.)
+  validationActions:
+    - Deny
+
+  # Check Deployments directly too, so `kubectl apply` fails loudly instead of the
+  # Deployment being accepted and its pods silently failing to start later.
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    # Cluster-wide guardrail, minus Kubernetes' and Kyverno's own system namespaces.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, local-path-storage, kyverno]
+
+  variables:
+    # Every container in the pod: normal, init and ephemeral (debug) containers.
+    # `.?field.orValue(x)` means "use the field if it is set, otherwise x".
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+    # A pod-level setting that each container inherits unless it overrides it.
+    - name: podRunAsNonRoot
+      expression: "object.spec.?securityContext.?runAsNonRoot.orValue(false)"
+    - name: podRunAsUser
+      expression: "object.spec.?securityContext.?runAsUser.orValue(-1)"
+
+  validations:
+    # Rule 1: no privileged containers.
+    - expression: >-
+        variables.allContainers.all(c,
+          !c.?securityContext.?privileged.orValue(false))
+      message: "Privileged containers are not allowed. Remove securityContext.privileged: true."
+
+    # Rule 2: every container must promise not to run as root (runAsNonRoot: true),
+    # set on the container or inherited from the pod.
+    - expression: >-
+        variables.allContainers.all(c,
+          c.?securityContext.?runAsNonRoot.orValue(variables.podRunAsNonRoot) == true)
+      message: "Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container."
+
+    # Rule 3: and must not explicitly ask for user ID 0 (root), which would
+    # contradict rule 2's promise.
+    - expression: >-
+        variables.podRunAsUser != 0 &&
+        variables.allContainers.all(c,
+          c.?securityContext.?runAsUser.orValue(variables.podRunAsUser) != 0)
+      message: "Containers must not run as user ID 0 (root). Remove runAsUser: 0."

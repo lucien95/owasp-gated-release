@@ -1,0 +1,28 @@
+# Chapter 4, Step 3: admission tests for ValidatingPolicy disallow-root-and-privileged
+# Captured 2026-12-16 on kind (Kubernetes v1.37.0), Kyverno v1.20.0.
+# All three use --dry-run=server: the request goes through admission, nothing is saved.
+# (A first attempt with `kubectl apply --dry-run=server` printed "unchanged": kubectl found
+#  no difference and sent no request, so admission never ran. That test could not fail.)
+
+## Policy status
+$ kubectl get validatingpolicies
+NAME                           AGE   READY
+disallow-root-and-privileged   0s    true
+
+## Test 1: bare pod, no securityContext -> must be DENIED (Pod rule)
+$ kubectl run root-test --image=claims-api:vulnerable -n claims-vulnerable --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.
+
+## Test 2: the real vulnerable manifest (20-api.yaml), renamed so it is a new object -> Deployment must be DENIED (autogen)
+$ sed 's/^  name: claims-api$/  name: claims-api-test/' infrastructure/k8s/vulnerable/20-api.yaml | kubectl create --dry-run=server -f -
+service/claims-api-test created (server dry run)
+Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.
+
+## Test 3 (positive control): same pod with runAsNonRoot: true -> must be ALLOWED
+$ kubectl run nonroot-test --image=claims-api:vulnerable -n claims-vulnerable --dry-run=server --overrides='{"apiVersion":"v1","spec":{"securityContext":{"runAsNonRoot":true}}}'
+pod/nonroot-test created (server dry run)
+
+## Legacy policy CRD status on this install
+$ kubectl get crd clusterpolicies.kyverno.io -o jsonpath='{range .spec.versions[*]}{.name} served={.served} deprecated={.deprecated}{"\n"}{end}'
+v1 served=true deprecated=true
+v2beta1 served=true deprecated=true

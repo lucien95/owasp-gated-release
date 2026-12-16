@@ -3,9 +3,10 @@
 
 CLUSTER      := owasp-gated-release
 KIND_CONFIG  := infrastructure/kind/cluster.yaml
+KYVERNO_VERSION := v1.20.0
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status
+.PHONY: help up down status kyverno
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -23,3 +24,11 @@ down: ## Delete the local cluster and everything in it
 
 status: ## Show the cluster's nodes
 	@kubectl get nodes -o wide --context kind-$(CLUSTER)
+
+kyverno: ## Install Kyverno, the admission policy engine (pinned version, ADR-0008)
+	@if kubectl get namespace kyverno --context kind-$(CLUSTER) >/dev/null 2>&1; then \
+		echo "Kyverno is already installed. Nothing to do."; \
+	else \
+		kubectl create --context kind-$(CLUSTER) -f https://github.com/kyverno/kyverno/releases/download/$(KYVERNO_VERSION)/install.yaml; \
+	fi
+	kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-$(CLUSTER)

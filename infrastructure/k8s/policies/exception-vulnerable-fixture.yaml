@@ -1,0 +1,39 @@
+# Chapter 4 (ADR-0007, decision D-042): the ONE exception to disallow-root-and-privileged.
+#
+# The vulnerable app is a known-bad test fixture. It has to keep running so later
+# chapters can attack it (Chapter 7 scans it live with OWASP ZAP), so it may break the
+# no-root rule. Nothing else may.
+#
+# Why a PolicyException instead of editing the policy: the hole is a separate file,
+# named, commented and reviewable in Git. Anyone auditing the cluster runs
+# `kubectl get policyexceptions -A` and sees every exception and its reason.
+#
+# Exceptions live in their own namespace, so the permission to grant an exception can
+# be separated from the permission to deploy an app (RBAC).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: policy-exceptions
+---
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: vulnerable-fixture-may-run-as-root
+  namespace: policy-exceptions
+spec:
+  policyRefs:
+    - name: disallow-root-and-privileged
+      kind: ValidatingPolicy
+  matchConditions:
+    # Only in the vulnerable app's namespace, and only its two workloads:
+    #  - the Deployments themselves (checked through autogen), matched by name;
+    #  - the pods they create, matched by their app label (pod names are random).
+    # Known limitation: inside claims-vulnerable, any pod labelled app=db or
+    # app=claims-api is exempt. Acceptable for a namespace that is deliberately unsafe.
+    - name: vulnerable-fixture-only
+      expression: >-
+        object.metadata.namespace == 'claims-vulnerable' &&
+        (
+          (object.kind == 'Deployment' && object.metadata.name in ['db', 'claims-api']) ||
+          (object.kind == 'Pod' && object.metadata.?labels.?app.orValue('') in ['db', 'claims-api'])
+        )
