@@ -1,0 +1,33 @@
+# Positive control for the policy tests: a Deployment that follows both policies.
+# If a policy ever starts rejecting this, the policy is broken (it denies too much).
+# Tested with the Kyverno CLI only; it is never deployed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good-example
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: good-example
+  template:
+    metadata:
+      labels:
+        app: good-example
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: example/app:1.0
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi

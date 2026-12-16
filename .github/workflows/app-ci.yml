@@ -35,7 +35,7 @@ jobs:
         env:
           POSTGRES_DB: claims
           POSTGRES_USER: claims
-          POSTGRES_PASSWORD: local-dev-only # same lab-only value as the cluster manifest (F02-style, fixed in Chapter 4)
+          POSTGRES_PASSWORD: local-dev-only # throwaway database that exists only for this job; the cluster uses a generated Secret since Chapter 4 (D-043)
         ports:
           - 5432:5432
         options: >-

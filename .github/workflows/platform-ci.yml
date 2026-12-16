@@ -1,0 +1,49 @@
+# Platform pipeline (ADR-0004): test the cluster's own rules before they reach a cluster.
+# Chapter 4 adds `policies`: the Kyverno CLI runs the same ValidatingPolicies that the
+# kind cluster enforces at admission (ADR-0008), against manifests in this repository.
+#
+# Expectations are inverted for the vulnerable app (ADR-0007), and declared in
+# infrastructure/k8s/policies/tests/kyverno-test.yaml:
+#   - the vulnerable manifests MUST be rejected by both policies (the gates still catch them);
+#   - a known-good Deployment MUST be accepted (the policies do not reject everything).
+# The job fails if either expectation stops being true.
+name: platform-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infrastructure/k8s/**"
+      - ".github/workflows/platform-ci.yml"
+  pull_request:
+    paths:
+      - "infrastructure/k8s/**"
+      - ".github/workflows/platform-ci.yml"
+  workflow_dispatch: # a "Run workflow" button in the Actions tab
+
+# The job's GitHub token can read the repository and nothing else.
+permissions:
+  contents: read
+
+jobs:
+  policies:
+    runs-on: ubuntu-latest
+    env:
+      # Same version as the cluster (Makefile KYVERNO_VERSION), so CI and admission
+      # evaluate policies identically. Verified against the release's checksums.txt,
+      # like Gitleaks and Trivy: no third-party setup action.
+      KYVERNO_VERSION: "1.20.0"
+      KYVERNO_CLI_SHA256: "06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Kyverno CLI (pinned, checksum-verified)
+        run: |
+          curl -sSfL -o kyverno.tgz "https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}/kyverno-cli_v${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+          echo "${KYVERNO_CLI_SHA256}  kyverno.tgz" | sha256sum --check
+          tar -xzf kyverno.tgz -C "$RUNNER_TEMP" kyverno
+          "$RUNNER_TEMP/kyverno" version
+
+      # Exits non-zero if any actual result differs from the expected one.
+      - name: Test the workload policies against the manifests
+        run: $RUNNER_TEMP/kyverno test infrastructure/k8s/policies/tests --detailed-results

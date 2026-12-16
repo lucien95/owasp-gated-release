@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: workload-policies
+policies:
+  - ../disallow-root-and-privileged.yaml
+  - ../require-requests-and-memory-limit.yaml
+resources:
+  - ../../vulnerable/10-db.yaml
+  - ../../vulnerable/20-api.yaml
+  - good-deployment.yaml
+results:
+  - policy: disallow-root-and-privileged
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [db, claims-api]
+    result: fail
+  - policy: require-requests-and-memory-limit
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [db, claims-api]
+    result: fail
+  - policy: disallow-root-and-privileged
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [good-example]
+    result: pass
+  - policy: require-requests-and-memory-limit
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [good-example]
+    result: pass
