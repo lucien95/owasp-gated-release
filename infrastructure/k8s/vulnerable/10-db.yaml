@@ -25,8 +25,13 @@ spec:
               value: claims
             - name: POSTGRES_USER
               value: claims
+            # Chapter 4 (D-043): the password is no longer in Git. `make secrets` generates
+            # a random one straight into the cluster as the Secret db-credentials.
             - name: POSTGRES_PASSWORD
-              value: local-dev-only   # in plain text in Git; Chapter 4 moves it into a Secret
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
 ---
 # A Service gives the pods a stable name and address. Other pods reach the
 # database as "db" (or db.claims-vulnerable.svc), whatever pod is behind it today.

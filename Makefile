@@ -6,7 +6,7 @@ KIND_CONFIG  := infrastructure/kind/cluster.yaml
 KYVERNO_VERSION := v1.20.0
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno
+.PHONY: help up down status kyverno secrets
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -33,3 +33,11 @@ kyverno: ## Install Kyverno, the admission policy engine (pinned version, ADR-00
 	fi
 	kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-$(CLUSTER)
 	@./scripts/kyverno-enable-exceptions.sh $(CLUSTER)
+
+secrets: ## Create the database password as a Secret in the cluster (random, never in Git; D-043)
+	@if kubectl get secret db-credentials -n claims-vulnerable --context kind-$(CLUSTER) >/dev/null 2>&1; then \
+		echo "Secret db-credentials already exists. Nothing to do."; \
+	else \
+		kubectl create secret generic db-credentials -n claims-vulnerable --context kind-$(CLUSTER) \
+			--from-literal=password="$$(openssl rand -hex 24)"; \
+	fi
