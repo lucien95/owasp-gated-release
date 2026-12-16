@@ -1,0 +1,55 @@
+# Chapter 4 (ADR-0008): every container must declare what it needs.
+#
+# Why: a pod with no memory limit can grow until the node runs out of memory, and
+# the kernel then kills processes, possibly in OTHER pods (a noisy neighbour turns
+# into an outage). A pod with no requests gives the scheduler nothing to plan with,
+# so nodes get overpacked. OWASP Top 10:2025 A02 Security Misconfiguration (and, for
+# availability, the "resource exhaustion" denial-of-service family).
+#
+# Deliberate choice: we require CPU and memory REQUESTS and a memory LIMIT, but NOT
+# a CPU limit. Running out of memory kills a process; running out of CPU only slows it
+# down. A CPU limit throttles a pod even when the node has idle CPU, which causes
+# latency spikes that are hard to diagnose. Many platform teams make the same choice.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-and-memory-limit
+spec:
+  validationActions:
+    - Deny
+
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, local-path-storage, kyverno]
+
+  variables:
+    # Normal and init containers. Ephemeral (debug) containers cannot set
+    # resources at all in Kubernetes, so they are not checked here.
+    - name: containers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([])"
+
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          has(c.resources) && has(c.resources.requests) &&
+          'cpu' in c.resources.requests && 'memory' in c.resources.requests)
+      message: "Every container must set resources.requests.cpu and resources.requests.memory."
+
+    - expression: >-
+        variables.containers.all(c,
+          has(c.resources) && has(c.resources.limits) &&
+          'memory' in c.resources.limits)
+      message: "Every container must set resources.limits.memory."

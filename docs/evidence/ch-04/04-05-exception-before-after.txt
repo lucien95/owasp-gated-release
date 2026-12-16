@@ -1,0 +1,41 @@
+# Chapter 4: the PolicyException for the vulnerable fixture (D-042), before and after enabling it
+# Captured 2026-12-16. Kyverno v1.20.0, kind (Kubernetes v1.37.0).
+# `kubectl replace --dry-run=server` always sends an UPDATE, so admission runs every time.
+
+## 1. Exceptions are OFF in the v1.20.0 install.yaml
+$ kubectl -n kyverno get deploy kyverno-admission-controller -o jsonpath='{...args}' | tr ',' '\n' | grep -i exception
+"--enablePolicyException=false"
+
+## 2. BEFORE the exception: both vulnerable Deployments denied
+$ kubectl replace --dry-run=server -f infrastructure/k8s/vulnerable/
+namespace/claims-vulnerable replaced (server dry run)
+service/db replaced (server dry run)
+service/claims-api replaced (server dry run)
+Error from server: error when replacing "infrastructure/k8s/vulnerable/10-db.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.
+Error from server: error when replacing "infrastructure/k8s/vulnerable/20-api.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.
+
+## 3. Exception created while the feature is off: accepted by the API, IGNORED by Kyverno
+$ kubectl apply -f infrastructure/k8s/policies/
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged unchanged
+namespace/policy-exceptions created
+Warning: PolicyException resources would not be processed until it is enabled.
+policyexception.policies.kyverno.io/vulnerable-fixture-may-run-as-root created
+# (the same replace test was still denied, identical to section 2)
+
+## 4. Feature enabled by scripts/kyverno-enable-exceptions.sh (run by `make kyverno`)
+$ kubectl -n kyverno get deploy kyverno-admission-controller -o jsonpath='{...args}' | tr ',' '\n' | grep -i exception
+"--enablePolicyException=true"
+"--exceptionNamespace=policy-exceptions"
+# (during the restart the webhook failed closed: see 04-04-fail-closed-during-restart.txt)
+
+## 5. AFTER: the vulnerable fixture is allowed
+$ kubectl replace --dry-run=server -f infrastructure/k8s/vulnerable/
+namespace/claims-vulnerable replaced (server dry run)
+deployment.apps/db replaced (server dry run)
+service/db replaced (server dry run)
+deployment.apps/claims-api replaced (server dry run)
+service/claims-api replaced (server dry run)
+
+## 6. ...and nothing else is: a root pod with a different label in the same namespace is still denied
+$ kubectl run stray --image=postgres:18-alpine -l app=other -n claims-vulnerable --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.

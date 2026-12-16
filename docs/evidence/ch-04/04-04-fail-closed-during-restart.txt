@@ -1,0 +1,21 @@
+# Chapter 4: Kyverno's webhook FAILS CLOSED while its admission controller restarts
+# Captured 2026-12-16, unplanned. Kyverno v1.20.0, kind (Kubernetes v1.37.0).
+#
+# What happened: `make kyverno` ran scripts/kyverno-enable-exceptions.sh, which patched
+# the admission controller (--enablePolicyException=true, --exceptionNamespace=policy-exceptions)
+# and so restarted it. The admission controller runs ONE replica. The test below ran while the
+# new pod was not yet serving. The webhook is registered with failurePolicy Fail ("svc-fail"),
+# so the API server REFUSED the Deployment changes instead of letting them through unchecked.
+# Security kept, availability lost: nobody can deploy to policed namespaces while Kyverno is down.
+# Production mitigation: 3 replicas + a PodDisruptionBudget for the admission controller.
+
+$ kubectl replace --dry-run=server -f infrastructure/k8s/vulnerable/
+namespace/claims-vulnerable replaced (server dry run)
+service/db replaced (server dry run)
+service/claims-api replaced (server dry run)
+Error from server (InternalError): error when replacing "infrastructure/k8s/vulnerable/10-db.yaml": Internal error occurred: failed calling webhook "vpol.validate.kyverno.svc-fail": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/vpol/disallow-root-and-privileged?timeout=10s": dial tcp 10.96.72.142:443: connect: connection refused
+Error from server (InternalError): error when replacing "infrastructure/k8s/vulnerable/20-api.yaml": Internal error occurred: failed calling webhook "vpol.validate.kyverno.svc-fail": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/vpol/disallow-root-and-privileged?timeout=10s": context deadline exceeded
+
+# Seconds later, with the new pod serving, policy evaluation was back to normal:
+$ kubectl run stray --image=postgres:18-alpine -l app=other -n claims-vulnerable --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.

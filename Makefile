@@ -32,3 +32,4 @@ kyverno: ## Install Kyverno, the admission policy engine (pinned version, ADR-00
 		kubectl create --context kind-$(CLUSTER) -f https://github.com/kyverno/kyverno/releases/download/$(KYVERNO_VERSION)/install.yaml; \
 	fi
 	kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-$(CLUSTER)
+	@./scripts/kyverno-enable-exceptions.sh $(CLUSTER)

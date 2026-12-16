@@ -1,12 +1,16 @@
-# Chapter 4 (ADR-0007, decision D-042): the ONE exception to disallow-root-and-privileged.
+# Chapter 4 (ADR-0007, decision D-042): the ONE exception to the workload policies.
 #
 # The vulnerable app is a known-bad test fixture. It has to keep running so later
 # chapters can attack it (Chapter 7 scans it live with OWASP ZAP), so it may break the
-# no-root rule. Nothing else may.
+# no-root and resources rules: it stays exactly as Chapter 1 deployed it, the "before"
+# picture. Nothing else may.
 #
 # Why a PolicyException instead of editing the policy: the hole is a separate file,
-# named, commented and reviewable in Git. Anyone auditing the cluster runs
-# `kubectl get policyexceptions -A` and sees every exception and its reason.
+# named, commented and reviewable in Git. To list every exception in the cluster:
+#   kubectl get policyexceptions.policies.kyverno.io -A
+# Use the full name. Plain `kubectl get policyexceptions` resolves to Kyverno's
+# deprecated legacy type (kyverno.io/v2) and answers "No resources found" even when
+# this exception exists: an audit that would wrongly report a clean cluster.
 #
 # Exceptions live in their own namespace, so the permission to grant an exception can
 # be separated from the permission to deploy an app (RBAC).
@@ -18,11 +22,13 @@ metadata:
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
-  name: vulnerable-fixture-may-run-as-root
+  name: vulnerable-fixture
   namespace: policy-exceptions
 spec:
   policyRefs:
     - name: disallow-root-and-privileged
+      kind: ValidatingPolicy
+    - name: require-requests-and-memory-limit
       kind: ValidatingPolicy
   matchConditions:
     # Only in the vulnerable app's namespace, and only its two workloads:

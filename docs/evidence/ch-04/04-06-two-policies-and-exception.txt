@@ -1,0 +1,35 @@
+# Chapter 4: two policies (no root/privileged; requests + memory limit) and the fixture exception
+# Captured 2026-12-16. Kyverno v1.20.0, kind (Kubernetes v1.37.0). All tests use --dry-run=server.
+
+$ kubectl get validatingpolicies
+NAME                                AGE   READY
+disallow-root-and-privileged        15h   true
+require-requests-and-memory-limit   0s    true
+
+## 1. The vulnerable fixture's Deployments: ALLOWED (exception covers both policies)
+$ kubectl replace --dry-run=server -f infrastructure/k8s/vulnerable/
+namespace/claims-vulnerable replaced (server dry run)
+deployment.apps/db replaced (server dry run)
+service/db replaced (server dry run)
+deployment.apps/claims-api replaced (server dry run)
+service/claims-api replaced (server dry run)
+
+## 2. A pod as the fixture's Deployment would create it (label app=db): ALLOWED (pod part of the exception)
+$ kubectl run fixture-pod --image=postgres:18-alpine -l app=db -n claims-vulnerable --dry-run=server
+pod/fixture-pod created (server dry run)
+
+## 3. Same unsafe pod with another label, same namespace: DENIED by BOTH policies
+$ kubectl run stray --image=postgres:18-alpine -l app=other -n claims-vulnerable --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.; Policy require-requests-and-memory-limit failed: Every container must set resources.requests.cpu and resources.requests.memory.
+
+## 4. Positive control: non-root, requests and memory limit set: ALLOWED
+$ kubectl run good --image=claims-api:vulnerable -n default --dry-run=server --overrides='{"apiVersion":"v1","spec":{"securityContext":{"runAsNonRoot":true},"containers":[{"name":"good","image":"claims-api:vulnerable","resources":{"requests":{"cpu":"50m","memory":"64Mi"},"limits":{"memory":"128Mi"}}}]}}'
+pod/good created (server dry run)
+
+## Finding: the short name `policyexception` resolves to the deprecated legacy type
+$ kubectl delete policyexception vulnerable-fixture-may-run-as-root -n policy-exceptions
+Warning: kyverno.io/v2 PolicyException is deprecated and will be removed in a future release; migrate to PolicyException (policies.kyverno.io), see https://kyverno.io/docs/guides/migration-to-cel/
+Error from server (NotFound): policyexceptions.kyverno.io "vulnerable-fixture-may-run-as-root" not found
+# The exception existed, in the policies.kyverno.io group. kubectl picked the legacy
+# kyverno.io group for the short name, so the delete missed it. The same applies to
+# `kubectl get policyexceptions -A`, the obvious audit command: it would list nothing.
