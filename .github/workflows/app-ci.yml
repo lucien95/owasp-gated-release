@@ -31,7 +31,7 @@ jobs:
     # A throwaway PostgreSQL next to the job, the same version as in the cluster.
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18 # Docker Hub mirror run by Google; direct Docker Hub pulls failed on GitHub runners on 2026-12-16
         env:
           POSTGRES_DB: claims
           POSTGRES_USER: claims
