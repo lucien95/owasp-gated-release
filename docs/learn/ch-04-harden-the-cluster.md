@@ -19,7 +19,7 @@ Maps to: OWASP Top 10:2025 **A02 Security Misconfiguration** (root and privilege
 - **Kyverno** is a policy engine that runs as such a webhook. Policies are Kubernetes resources, so they are reviewed and applied like any other manifest ([ADR-0008](../adr/0008-kyverno-admission-policies.md)).
 - **`ValidatingPolicy`** is Kyverno's current policy type. Each rule is a **CEL** expression (Common Expression Language, the same language Kubernetes uses for its own built-in admission policies) that must be true, or the request is denied with the rule's message.
 - **Autogen.** Policies are written for Pods, but you usually create Deployments. Autogen makes Kyverno check the Deployment's pod template too, so `kubectl apply` fails immediately instead of the Deployment being accepted and its pods silently never starting.
-- **Fail closed vs fail open.** If the webhook cannot be reached, the API server either refuses the request (fail closed: safe, but nobody can deploy) or lets it through unchecked (fail open: available, but unprotected). The app's own flaw **F04** fails open. Kyverno fails closed.
+- **Fail closed vs fail open.** If the webhook cannot be reached, the API server either refuses the request (fail closed: safe, but nobody can deploy) or lets it through unchecked (fail open: available, but unprotected). The app's own flaw **F04** fails open. Kyverno fails closed when it crashes, and open when it is switched off (Step 9).
 - **A PolicyException** lets a named workload bypass a policy, without editing the policy. The exception is a separate, reviewable file.
 - **A Kubernetes Secret** holds sensitive values for pods. It is only base64-encoded, not encrypted: a Secret committed to Git is as exposed as plain text.
 
@@ -256,6 +256,25 @@ Before pushing, `docker buildx imagetools inspect` confirmed the digest is the m
 
 A mirror restores availability; a digest makes *what* is pulled exact, whichever server serves it.
 
+### Step 9 (found after the tag): switch the bouncer off politely, and the door opens
+
+Why: rehearsing the fail-closed moment for the video, Kyverno was stopped deliberately with `kubectl -n kyverno scale deployment kyverno-admission-controller --replicas=0`. A compliant pod was admitted, which proves nothing (it would be admitted anyway). So the test was repeated with a root pod:
+
+| State | Policy webhooks registered | Root pod |
+| --- | --- | --- |
+| Kyverno running | Yes | **Denied** |
+| Admission controller scaled to 0 | **No**: only Kyverno's two internal webhooks remain | **Admitted**, with no error and no warning |
+| Scaled back to 1 | Yes, re-registered within seconds | **Denied** |
+
+When Kyverno is stopped gracefully, it deletes its own webhook registrations, so the API server stops asking anyone. Kyverno's documentation says it tries to clean up its webhooks when terminated; the design goal is that a stopped policy engine cannot block the whole cluster. The consequence: anyone allowed to scale one Deployment in the `kyverno` namespace can switch off every policy, silently. Step 4's refusals happened during a *restart*, when the webhook was still registered and nobody answered.
+
+| How Kyverno goes away | Result |
+| --- | --- |
+| Crash or restart (webhook registered, nothing answering) | **Fail closed:** every request refused |
+| Scaled to 0 (webhook deleted on the way out) | **Fail open:** every request admitted, unchecked |
+
+Not fixed in this chapter; it is recorded as a known limitation. Options to weigh later: restrict with RBAC who may scale or delete anything in `kyverno`; alert when the admission controller has no ready replicas or its webhook registration disappears (Chapter 9); and have Kyverno generate native `ValidatingAdmissionPolicy` objects, which the API server enforces itself without a webhook (at the cost of autogen). Evidence: [`04-09-fail-open-when-scaled-to-zero.txt`](../evidence/ch-04/04-09-fail-open-when-scaled-to-zero.txt).
+
 ## Break it, catch it, fix it, prove it
 
 1. **Break it:** done in Chapter 1: root containers, no resource limits, the password in Git.
@@ -284,6 +303,7 @@ A mirror restores availability; a digest makes *what* is pulled exact, whichever
 5. **`kubectl delete policyexception` deleted nothing**: the short name points at the legacy type.
 6. **The seed timed out** right after "successfully rolled out": no readiness probe.
 7. **CI red after a comment-only change**: Docker Hub refused GitHub's runners, first for Postgres, then for the base image, hidden behind a misleading traceback.
+8. **Found after the tag: scaling Kyverno to 0 switches every policy off silently** (Step 9). A good pod passing that test proved nothing; only the root pod did.
 
 ## Checkpoint
 
@@ -301,7 +321,8 @@ A mirror restores availability; a digest makes *what* is pulled exact, whichever
 3. Why a `PolicyException` in its own namespace, rather than a line in the policy excluding `claims-vulnerable`?
 4. The policy requires a memory limit but not a CPU limit. Defend that choice, and name its risk.
 5. Moving the password into a Kubernetes Secret *file* in Git would have changed nothing. Why? And what does `make secrets` still not protect against?
-6. CI went red after a comment-only change. What does that say about your pipeline's dependencies, and what do a mirror and a digest each protect against?
+6. Kyverno refused everything while it restarted, but admitted a root pod while it was scaled to 0. Explain the difference, and who in a real team should be allowed to scale it.
+7. CI went red after a comment-only change. What does that say about your pipeline's dependencies, and what do a mirror and a digest each protect against?
 
 ## Clean up
 

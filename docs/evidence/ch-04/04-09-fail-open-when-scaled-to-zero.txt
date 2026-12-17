@@ -1,0 +1,42 @@
+# Chapter 4 (found after the ch-04 tag): Kyverno FAILS OPEN when its admission controller is scaled to 0
+# Captured 2026-12-16 21:26 EST. Kyverno v1.20.0, kind (Kubernetes v1.37.0). All pod tests use --dry-run=server.
+#
+# Contrast with 04-04: when the admission controller RESTARTS, its webhook stays registered while
+# nothing answers, and the API server refuses requests (fail closed). When it is SCALED TO 0, Kyverno
+# deletes its own webhook registrations on the way out, so the API server no longer asks anyone:
+# every pod is admitted unchecked, with no error and no warning (fail open).
+
+## A. Kyverno running: a root pod with no resources is denied
+$ kubectl run root-test --image=claims-api:vulnerable -n default --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: Containers must not run as root. Set securityContext.runAsNonRoot: true on the pod or on every container.; Policy require-requests-and-memory-limit failed: Every container must set resources.requests.cpu and resources.requests.memory.
+
+## B. Admission controller scaled to 0: the policy webhooks are gone, and the same pod is ADMITTED
+$ kubectl -n kyverno scale deployment kyverno-admission-controller --replicas=0
+deployment.apps/kyverno-admission-controller scaled
+$ kubectl -n kyverno wait --for=delete pod -l app.kubernetes.io/component=admission-controller --timeout=60s
+pod/kyverno-admission-controller-8447fbd4d4-zmlgx condition met
+$ kubectl get validatingwebhookconfigurations | grep -i kyverno
+kyverno-cleanup-validating-webhook-cfg   1          7s
+kyverno-ttl-validating-webhook-cfg       1          7s
+$ kubectl run root-test --image=claims-api:vulnerable -n default --dry-run=server
+pod/root-test created (server dry run)
+
+## C. Scaled back to 1: webhooks re-registered, the same pod is denied again
+$ kubectl -n kyverno scale deployment kyverno-admission-controller --replicas=1
+$ kubectl -n kyverno rollout status deployment kyverno-admission-controller --timeout=120s
+deployment "kyverno-admission-controller" successfully rolled out
+$ kubectl get validatingwebhookconfigurations | grep -i kyverno
+kyverno-cel-exception-validating-webhook-cfg    1          7s
+kyverno-cleanup-validating-webhook-cfg          1          42s
+kyverno-exception-validating-webhook-cfg        1          7s
+kyverno-global-context-validating-webhook-cfg   1          7s
+kyverno-policy-validating-webhook-cfg           1          7s
+kyverno-resource-validating-webhook-cfg         2          6s
+kyverno-ttl-validating-webhook-cfg              1          42s
+$ kubectl run root-test --image=claims-api:vulnerable -n default --dry-run=server
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy disallow-root-and-privileged failed: ...; Policy require-requests-and-memory-limit failed: ...
+
+# Consequence: anyone allowed to scale one Deployment in the kyverno namespace can switch off every
+# admission policy silently. The policy reads "fail closed"; the system, switched off politely, fails open.
+# Kyverno documents that it tries to clean up its webhooks when terminated (to avoid blocking a cluster
+# whose policy engine is gone). The behaviour is by design; the risk is ours to manage.
