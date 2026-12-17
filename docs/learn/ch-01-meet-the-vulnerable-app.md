@@ -406,7 +406,7 @@ Why: so far the app has run from your laptop's Python. A cluster cannot use that
 | --- | --- | --- | --- |
 | A03 Software Supply Chain Failures | `requests` is pinned to 2.31.0, a release with published vulnerabilities, including [CVE-2024-35195](https://osv.dev/vulnerability/CVE-2024-35195) (certificate checks can stay switched off for a host) and [CVE-2024-47081](https://osv.dev/vulnerability/CVE-2024-47081) (saved credentials can leak to the wrong server) | Added for a receipt-download feature that was later dropped; nobody removed the dependency | Depends on how the library is used. Here the app never calls it, which raises a real question for Chapter 3: does a vulnerability matter in code that never runs? |
 
-**Not planted, but worth seeing now.** Three weaknesses in this Dockerfile are ordinary defaults that most tutorials copy, and later chapters deal with each: the container runs as `root` (Chapter 4 refuses it), the base image is a moving tag, `python:3.12-slim`, which points at different contents over time (Chapter 3 pins it), and nothing records what is inside the image (Chapter 3 adds the SBOM).
+**Not planted, but worth seeing now.** Three weaknesses in this Dockerfile are ordinary defaults that most tutorials copy, and later chapters deal with each: the container runs as `root` (Chapter 4 refuses it), the base image is a moving tag, `python:3.12-slim`, which points at different contents over time (Chapter 4 pins it by digest), and nothing records what is inside the image (Chapter 3 adds the SBOM).
 
 **Run it.** From the repository root, with Docker Desktop running and the database from Step 2 still up (`docker compose ps` in `apps/vulnerable` shows `db` running):
 

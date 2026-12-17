@@ -14,7 +14,7 @@ A small team ships an expense-claims service: employees submit claims, managers 
 | 1 | [Meet the vulnerable app](ch-01-meet-the-vulnerable-app.md) | Ten OWASP attacks done by hand, and a pipeline that stays green anyway | Done |
 | 2 | [Secrets and code gates](ch-02-secrets-and-code-gates.md) | Which of the 11 flaws a code scanner catches, and a gate that proves it still does | Done |
 | 3 | [Dependencies, images, SBOM](ch-03-dependencies-images-sbom.md) | The planted vulnerable library and the root container caught, and 237 vulnerabilities nobody planted | Done |
-| 4 | Harden the cluster | A privileged pod rejected at the door | Planned |
+| 4 | [Harden the cluster](ch-04-harden-the-cluster.md) | Root and privileged pods rejected at the door, and a policy that fails closed | Done |
 | 5 | Sign and prove | An unsigned image refused by the cluster | Planned |
 | 6 | The release decision and GitOps | Only the hardened version ever deploys | Planned |
 | 7 | Test the running app | Information leaks found in the live service | Planned |

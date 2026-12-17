@@ -2,7 +2,7 @@
 
 Every security flaw planted in the vulnerable expense-claims API (`apps/vulnerable/`), how each was proven, and, as the chapters are built, what detects it and what fixes it.
 
-> **Status (after Chapter 3):** all 11 planted flaws are **attacked**, with evidence. **8 are detected**: 7 by the code scanner (Semgrep) and F11 by the dependency scanner (Trivy), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
+> **Status (after Chapter 4):** all 11 planted flaws are **attacked**, with evidence. **8 are detected**: 7 by the code scanner (Semgrep) and F11 by the dependency scanner (Trivy), and the pipeline checks on every run that they still are. Fixes are **planned**, not done. Where the column says "Expected", that is still a hypothesis; where it says "Detected", it links to the run that showed it.
 
 The flaws are deliberate and the data is synthetic. Do not deploy `apps/vulnerable/` anywhere reachable from the internet. See [ADR-0007](docs/adr/0007-vulnerable-app-as-known-bad-fixture.md).
 
@@ -32,9 +32,11 @@ These were not planted on purpose, but the attacks showed they matter. They are 
 
 | Finding | Seen in | Planned |
 | --- | --- | --- |
-| The API container runs as `root` (no `USER` in the Dockerfile) | Attack 9: `uid=0(root)`; **detected** by Trivy `DS-0002` ([run #6](https://github.com/lucien95/owasp-gated-release/actions/runs/47962555786)) and by Semgrep `missing-user` ([run #3](https://github.com/lucien95/owasp-gated-release/actions/runs/47752151806)) | Image scanning (Ch 3), refused by cluster policy (Ch 4) |
-| The database password is in plain text in Git (`infrastructure/k8s/vulnerable/10-db.yaml`, and the CI service) | Step 4b | Moved to a Kubernetes Secret (Ch 4) |
+| The API container runs as `root` (no `USER` in the Dockerfile) | Attack 9: `uid=0(root)`; **detected** by Trivy `DS-0002` ([run #6](https://github.com/lucien95/owasp-gated-release/actions/runs/47962555786)) and by Semgrep `missing-user` ([run #3](https://github.com/lucien95/owasp-gated-release/actions/runs/47752151806)) | Image scanning (Ch 3). **Refused at admission** by Kyverno policy `disallow-root-and-privileged` (Ch 4), for every workload except the vulnerable app's documented exception; the same policy fails the vulnerable manifests in `platform-ci`. The image itself is fixed in the hardened app |
+| The database password is in plain text in Git (`infrastructure/k8s/vulnerable/10-db.yaml`, and the CI service) | Step 4b | **Fixed (Ch 4):** generated into the cluster by `make secrets`, never in Git. The CI service keeps a fixed value for a throwaway database that lives only for the job |
 | GitHub Actions are referenced by tag, not by commit SHA | Step 6 | Pinned by SHA as a pipeline-hardening fix (Ch 8) |
+| No CPU/memory requests or limits on the vulnerable pods | Ch 1 Step 4b | **Refused at admission** by `require-requests-and-memory-limit` (Ch 4), except through the same exception; fixed in the hardened manifests |
+| The base image was a moving tag (`python:3.12-slim`) | Ch 1 | **Fixed (Ch 4):** pinned by digest, pulled from `mirror.gcr.io` |
 
 ## What the Chapter 1 pipeline said about all of this
 
