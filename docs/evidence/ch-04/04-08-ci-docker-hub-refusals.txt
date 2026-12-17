@@ -1,0 +1,47 @@
+# Chapter 4: CI broke for a reason outside the repository (Docker Hub), and how it was fixed
+# 2026-12-16. Transcribed from the GitHub Actions logs (screenshots reviewed in session).
+# Public repo: https://github.com/lucien95/owasp-gated-release/actions
+
+## Run app-ci #7 (commit 496d123). The only change to app-ci.yml was a COMMENT.
+## Job `test`, step "Initialize containers" (before checkout; no project code ran):
+/usr/bin/docker pull postgres:18
+Error response from daemon: authentication required - incorrect username or password
+Warning: Docker pull failed with exit code 1, back off 7.502 seconds before retry.
+/usr/bin/docker pull postgres:18
+Error response from daemon: authentication required - incorrect username or password
+Warning: Docker pull failed with exit code 1, back off 7.301 seconds before retry.
+/usr/bin/docker pull postgres:18
+Error response from daemon: authentication required - incorrect username or password
+Error: Docker pull failed with exit code 1
+# Re-run of the failed job: same error. Not a one-off.
+
+## Fix 1 (commit 3c49438): service image -> mirror.gcr.io/library/postgres:18 (Google's Docker Hub mirror)
+## Run app-ci #8: `test` passed, `sast` passed, `build` failed.
+## Job `build`, step "Build the container image" (failed in 1 s):
+#2 [auth] library/python:pull token for registry-1.docker.io
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 ERROR: failed to authorize: failed to fetch oauth token: unexpected status from GET request to https://auth.docker.io/token?scope=repository%3Alibrary%2Fpython%3Apull&service=registry.docker.io: 401 Unauthorized: incorrect username or password
+Dockerfile:5
+ >>> FROM python:3.12-slim
+# The later step "List what was found" then crashed with
+#   FileNotFoundError: [Errno 2] No such file or directory: 'deps.json'
+# because no scan had run. That traceback is a symptom, not the cause, and it hid the real error
+# from a first look. (Known weakness of the Chapter 3 report step; to be fixed.)
+
+## Fix 2 (commit bb40ed3): Dockerfile base image from the mirror AND pinned by digest
+FROM mirror.gcr.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+# Checked before pushing that the digest is the multi-platform index, not the Mac's arm64 image:
+$ docker buildx imagetools inspect mirror.gcr.io/library/python@sha256:5b5fe805...15016
+MediaType: application/vnd.oci.image.index.v1+json
+  Platform:    linux/amd64
+    org.opencontainers.image.version:         3.12.16-slim-trixie
+    org.opencontainers.image.created:         2026-11-24T04:53:37Z
+  (+ further platforms, including linux/arm64)
+# This also closes a gap: the Chapter 1 page promised a pinned base image; until now the
+# Dockerfile used the moving tag python:3.12-slim.
+
+## Run app-ci #9 (commit bb40ed3): test, sast, build all green (1m 13s).
+## Pipeline status after the fix: app-ci green, platform-ci green, secrets green.
+
+# Lesson: the pipeline depended on an outside service (Docker Hub) that we do not control.
+# A mirror restores availability; a digest pin makes WHAT we pull exact, whichever server serves it.
