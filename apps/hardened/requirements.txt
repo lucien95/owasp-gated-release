@@ -1,0 +1,9 @@
+# Runtime dependencies, pinned to exact versions so every build is identical.
+fastapi==0.161.1
+uvicorn==0.54.0
+sqlalchemy==2.1.6
+psycopg[binary]==3.3.6
+pyjwt==2.15.1
+# F01 fix: Argon2id password hashing.
+argon2-cffi==25.1.0
+# F11 fix (A03:2025): requests 2.31.0 is gone. Nothing imported it; it only added risk.

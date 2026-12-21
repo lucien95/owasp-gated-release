@@ -1,0 +1,8 @@
+# Files Docker never sends into the build. Smaller, faster builds, and no local
+# junk (or local secrets) baked into the image by accident.
+.venv/
+__pycache__/
+.pytest_cache/
+tests/
+*.pyc
+.env

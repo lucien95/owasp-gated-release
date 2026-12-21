@@ -1,0 +1,173 @@
+# Pipeline for the HARDENED app (Chapter 5). Same gates as app-ci, opposite expectations:
+# app-ci passes only if every planted flaw is still DETECTED in the vulnerable app;
+# hardened-ci passes only if the hardened app is CLEAN, and if every Chapter 1 attack,
+# replayed as a test, fails against the hardened app and still succeeds against the
+# vulnerable one (ADR-0007). Chapter 6 adds signing: only an image that passed this
+# pipeline will be signed.
+name: hardened-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/hardened/**"
+      - "apps/vulnerable/**"
+      - ".github/workflows/hardened-ci.yml"
+  pull_request:
+    paths:
+      - "apps/hardened/**"
+      - "apps/vulnerable/**"
+      - ".github/workflows/hardened-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_DB: claims
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: local-dev-only # throwaway database that exists only for this job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U claims"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://claims:local-dev-only@127.0.0.1:5432/claims
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/*/requirements*.txt
+
+      - name: Install dependencies (hardened)
+        run: pip install -r apps/hardened/requirements-dev.txt
+
+      - name: Run the hardened app's tests, including every Chapter 1 attack
+        working-directory: apps/hardened
+        # Throwaway signing key for this job only: generated on the spot, never stored.
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          pytest -v
+
+      # The attack tests must also prove they CAN fail: against the vulnerable app,
+      # every one of the 11 attacks must still succeed (each test must fail).
+      - name: Replay the same attacks against the vulnerable app (all 11 must succeed)
+        run: |
+          pip install -r apps/vulnerable/requirements-dev.txt
+          cp apps/hardened/tests/test_attacks.py apps/vulnerable/tests/test_attacks.py
+          cd apps/vulnerable
+          # The hardened tests left an audit_events table that points at users and claims;
+          # the vulnerable app does not know it, so its seed could not drop those tables.
+          python3 - <<'PY'
+          import os, sqlalchemy as sa
+          with sa.create_engine(os.environ["DATABASE_URL"]).begin() as conn:
+              conn.execute(sa.text("DROP TABLE IF EXISTS audit_events"))
+          PY
+          set +e
+          pytest tests/test_attacks.py -q -p no:warnings --junitxml=attacks.xml
+          set -e
+          python3 - <<'PY'
+          import os, sys, xml.etree.ElementTree as ET
+          suite = ET.parse("attacks.xml").getroot().find("testsuite")
+          total, failed = int(suite.get("tests")), int(suite.get("failures")) + int(suite.get("errors"))
+          rows = ["| Attack test | Against the vulnerable app |", "| --- | --- |"]
+          for case in suite.iter("testcase"):
+              worked = case.find("failure") is not None or case.find("error") is not None
+              rows.append(f"| {case.get('name')} | {'attack works (expected)' if worked else '**attack stopped**'} |")
+          report = "\n".join([f"### Chapter 1 attacks vs the vulnerable app: {failed} of {total} still work", ""] + rows)
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(report + "\n")
+          if total != 11 or failed != 11:
+              print("::error::Every attack test must fail against the vulnerable app; otherwise the test cannot detect the flaw.")
+              sys.exit(1)
+          PY
+
+  sast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Semgrep (pinned)
+        run: pip install semgrep==1.188.0
+
+      # Same rules as the vulnerable app. --error: any finding fails the job.
+      # The app code is scanned; the tests (which contain attack payloads) are not.
+      - name: Scan the hardened app (must be clean)
+        run: |
+          semgrep scan apps/hardened/app \
+            --config p/python --config p/owasp-top-ten --config .semgrep/ \
+            --metrics=off --error \
+            --sarif-output=semgrep-hardened.sarif
+
+      - name: Upload results to the Security tab
+        if: always() && hashFiles('semgrep-hardened.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep-hardened.sarif
+          category: semgrep-hardened
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_VERSION: "0.76.2"
+      TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the container image
+        run: docker build -t claims-api:hardened apps/hardened
+
+      - name: Check the image runs as a non-root user
+        run: |
+          user="$(docker image inspect claims-api:hardened --format '{{.Config.User}}')"
+          echo "Image user: ${user:-<empty: root>}"
+          test -n "$user" && test "$user" != "0" && test "$user" != "root"
+
+      - name: Install Trivy (pinned, checksum-verified)
+        run: |
+          curl -sSfL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum --check
+          tar -xzf trivy.tgz -C "$RUNNER_TEMP" trivy
+
+      # Gate: no dependency in requirements.txt may have a known vulnerability that
+      # has a fix available (fixable means: we have no excuse).
+      - name: Dependencies must have no fixable known vulnerabilities
+        run: $RUNNER_TEMP/trivy fs apps/hardened --scanners vuln --ignore-unfixed --exit-code 1
+
+      # Gate: no HIGH or CRITICAL Dockerfile misconfiguration (DS-0002, root, is HIGH).
+      - name: Dockerfile must have no HIGH or CRITICAL misconfiguration
+        run: $RUNNER_TEMP/trivy config apps/hardened --severity HIGH,CRITICAL --exit-code 1
+
+      # Reported, not gated: most of these come from the Debian base image (Chapter 3).
+      - name: Scan the built image (report only)
+        run: $RUNNER_TEMP/trivy image claims-api:hardened --scanners vuln --format table
+
+      - name: Generate the SBOM (CycloneDX)
+        run: $RUNNER_TEMP/trivy image claims-api:hardened --format cyclonedx --output sbom-hardened.cdx.json
+
+      - name: Keep the SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardened-sbom
+          path: sbom-hardened.cdx.json
