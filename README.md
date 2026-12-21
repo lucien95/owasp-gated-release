@@ -5,7 +5,7 @@
 
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
-> **Status: Chapters 0 to 4 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. The pipeline scans every push for secrets, scans the code (Semgrep) and the dependencies, image and Dockerfile (Trivy), produces an SBOM, and detects 8 of the 11 flaws, a result it re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). The cluster itself now refuses root, privileged and unbounded pods (Kyverno), the same policies are tested in CI, and the database password is no longer in Git. Next: Chapter 5, sign and prove.
+> **Status: Chapters 0 to 5 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. The pipeline scans every push for secrets, scans the code (Semgrep) and the dependencies, image and Dockerfile (Trivy), produces an SBOM, and detects 8 of the 11 flaws, a result it re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). The cluster itself now refuses root, privileged and unbounded pods (Kyverno), the same policies are tested in CI, and the database password is no longer in Git. A hardened version fixes all 11 flaws: every Chapter 1 attack, replayed as a test, fails against it and still works against the vulnerable app. Next: Chapter 6, sign and prove.
 
 ## The problem
 
@@ -30,15 +30,15 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | 2 | Secrets and code gates | **Done** (`ch-02`) |
 | 3 | Dependencies, images, SBOM | **Done** (`ch-03`) |
 | 4 | Harden the cluster | **Done** (`ch-04`) |
-| 4 | Harden the cluster | Planned |
-| 5 | Sign and prove | Planned |
-| 6 | The release decision and GitOps | Planned |
-| 7 | Test the running app (DAST) | Planned |
-| 8 | Attack the pipeline | Planned |
-| 9 | Observe and operate | Planned |
-| 10 | Runtime detection (optional) | Planned |
+| 5 | Fix it: the hardened app | **Done** (`ch-05`) |
+| 6 | Sign and prove | Planned |
+| 7 | The release decision and GitOps | Planned |
+| 8 | Test the running app (DAST) | Planned |
+| 9 | Attack the pipeline | Planned |
+| 10 | Observe and operate | Planned |
+| 11 | Runtime detection (optional) | Planned |
 
-Each finished chapter becomes a Git tag (`ch-00` … `ch-10`) that you can check out and run on its own.
+Each finished chapter becomes a Git tag (`ch-00` … `ch-11`) that you can check out and run on its own.
 
 ## How this project is documented
 

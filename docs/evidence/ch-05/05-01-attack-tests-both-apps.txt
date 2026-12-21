@@ -1,0 +1,30 @@
+# Chapter 5: apps/hardened/tests/test_attacks.py run against BOTH apps
+# Captured 2026-12-21 in the build workspace (Python 3.13, PostgreSQL 16, one database per app).
+# The same check runs on every push in hardened-ci (job `test`); hardened-ci run #1 (commit b0d4981) passed.
+
+## Hardened app: all 27 tests pass (16 functional + 11 attacks)
+$ cd apps/hardened && pytest -q
+27 passed in 10.86s
+
+## Vulnerable app: the same 11 attack tests all FAIL, each on a plain assertion (the attack worked)
+$ cp apps/hardened/tests/test_attacks.py apps/vulnerable/tests/ && cd apps/vulnerable && pytest tests/test_attacks.py -q
+F01  AssertionError: assert '7abdccbea8473767e91378e37850d296' != '7abdccbea8473767e91378e37850d296'   (MD5 of alice123)
+F02  AssertionError: assert 200 == 401                                    (token forged with "changeme" accepted)
+F03  AssertionError: assert 'exp' in {'sub': '2', 'role': 'employee'}     (no expiry)
+F04  AssertionError: assert 200 == 401                                    (wrong-key token accepted)
+F05  AssertionError: assert [{'id': 1, 'o...laptop', ...}] == []         (injection returned every claim)
+F06  AssertionError: assert 200 == 404                                    (alice read bob's claim)
+F07  assert 'Traceback' not in 'Traceback (...e/21/9h9h)\n'               (stack trace returned to the caller)
+F08  AssertionError: assert 200 == 403                                    (bob approved his own claim)
+F09  AssertionError: assert 'audit_events' in ['users', 'claims']         (no audit trail exists)
+F10  AssertionError: assert not True                                      (the pickle created the marker file: code ran)
+F11  AssertionError: assert 'requests==2.31.0' not in '# Runtime d...ts==2.31.0\n'
+11 failed in 0.35s
+
+# Why both directions matter (ADR-0007): a test that passes on the hardened app proves the fix only if
+# the same test fails on the vulnerable app. Otherwise it might not be testing the flaw at all.
+
+## Other gates on the hardened app (build workspace, 2026-12-21)
+$ semgrep scan --config .semgrep/ apps/hardened/app      -> 0 results   (vulnerable app: 3, the own rules F03 F07 F10)
+$ pip-audit -r apps/hardened/requirements.txt             -> No known vulnerabilities found
+# hardened-ci run #1 also ran Semgrep's public rulesets (p/python, p/owasp-top-ten) with --error: passed.

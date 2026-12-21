@@ -119,7 +119,7 @@ Two details in that output matter. The webhook's name ends in `svc-fail`: it **f
 
 ### Step 4: Keep the vulnerable app deployable, visibly
 
-Why: the policy now refuses the vulnerable app, which later chapters must attack while it runs (Chapter 7 scans it live). The vulnerable app is a known-bad test fixture ([ADR-0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md)), so it needs a way in that nothing else gets.
+Why: the policy now refuses the vulnerable app, which later chapters must attack while it runs (Chapter 8 scans it live). The vulnerable app is a known-bad test fixture ([ADR-0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md)), so it needs a way in that nothing else gets.
 
 Three options were considered: exclude its namespace inside the policy (one line, but a quiet hole in a "cluster-wide" rule), a second copy of the policy in audit-only mode for that namespace (two copies to keep in sync), or a **PolicyException**. The exception won: the hole is a separate file, named, commented and reviewable.
 
@@ -226,7 +226,7 @@ Before it went into CI, the test was sabotaged twice to prove it can fail:
 
 `platform-ci` run #1 passed.
 
-The workflow file had to be created by hand: the tool used to build this lab is not allowed to write files under `.github/workflows/`. A file that decides what runs with the repository's credentials is exactly what an attacker wants to change: "poisoned pipeline execution" heads the OWASP Top 10 CI/CD Security Risks (Chapter 8).
+The workflow file had to be created by hand: the tool used to build this lab is not allowed to write files under `.github/workflows/`. A file that decides what runs with the repository's credentials is exactly what an attacker wants to change: "poisoned pipeline execution" heads the OWASP Top 10 CI/CD Security Risks (Chapter 9).
 
 ### Step 8: When CI broke for a reason outside the repository
 
@@ -273,7 +273,7 @@ When Kyverno is stopped gracefully, it deletes its own webhook registrations, so
 | Crash or restart (webhook registered, nothing answering) | **Fail closed:** every request refused |
 | Scaled to 0 (webhook deleted on the way out) | **Fail open:** every request admitted, unchecked |
 
-Not fixed in this chapter; it is recorded as a known limitation. Options to weigh later: restrict with RBAC who may scale or delete anything in `kyverno`; alert when the admission controller has no ready replicas or its webhook registration disappears (Chapter 9); and have Kyverno generate native `ValidatingAdmissionPolicy` objects, which the API server enforces itself without a webhook (at the cost of autogen). Evidence: [`04-09-fail-open-when-scaled-to-zero.txt`](../evidence/ch-04/04-09-fail-open-when-scaled-to-zero.txt).
+Not fixed in this chapter; it is recorded as a known limitation. Options to weigh later: restrict with RBAC who may scale or delete anything in `kyverno`; alert when the admission controller has no ready replicas or its webhook registration disappears (Chapter 10); and have Kyverno generate native `ValidatingAdmissionPolicy` objects, which the API server enforces itself without a webhook (at the cost of autogen). Evidence: [`04-09-fail-open-when-scaled-to-zero.txt`](../evidence/ch-04/04-09-fail-open-when-scaled-to-zero.txt).
 
 ## Break it, catch it, fix it, prove it
 
@@ -286,7 +286,7 @@ Not fixed in this chapter; it is recorded as a known limitation. Options to weig
 
 | Decision | Chosen | Rejected | Why | ADR |
 | --- | --- | --- | --- | --- |
-| Policy engine | Kyverno v1.20.0, `ValidatingPolicy` (CEL) | Pod Security Admission; OPA Gatekeeper | PSA cannot require limits or verify signatures (Chapter 5); Gatekeeper adds a second language, Rego | [0008](../adr/0008-kyverno-admission-policies.md) |
+| Policy engine | Kyverno v1.20.0, `ValidatingPolicy` (CEL) | Pod Security Admission; OPA Gatekeeper | PSA cannot require limits or verify signatures (Chapter 6); Gatekeeper adds a second language, Rego | [0008](../adr/0008-kyverno-admission-policies.md) |
 | Policy type | `ValidatingPolicy` | Legacy `ClusterPolicy` | Deprecated in 1.19; many tutorials still show it | [0008](../adr/0008-kyverno-admission-policies.md) |
 | Vulnerable app vs policies | A scoped `PolicyException` in its own namespace | Excluding the namespace in the policy; an audit-only copy | The hole is named, owned and reviewable | — |
 | CPU limit | Not required (requests and a memory limit are) | Require all four | A CPU limit throttles even on an idle node; memory exhaustion is the dangerous one | — |
@@ -330,4 +330,4 @@ To reset the cluster to the state at the start of this chapter, delete it and st
 
 ## Next
 
-Chapter 5: Sign and prove. The cluster now checks *how* a pod runs; next it checks *what* it runs, refusing any image that the pipeline did not sign.
+Chapter 5: Fix it. The cluster now checks *how* a pod runs; next, a hardened version of the app fixes all 11 flaws, and the same attacks prove it. (Signing, "what" a pod runs, follows in Chapter 6.)

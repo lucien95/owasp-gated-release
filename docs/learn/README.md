@@ -1,6 +1,6 @@
 # The course: OWASP-Gated Release
 
-Eleven chapters, each one a working snapshot you can check out and run. Every chapter follows the same rhythm: **break it, catch it, fix it, prove it.**
+Twelve chapters (0 to 11), each one a working snapshot you can check out and run. Every chapter follows the same rhythm: **break it, catch it, fix it, prove it.**
 
 ## The story in one paragraph
 
@@ -15,12 +15,13 @@ A small team ships an expense-claims service: employees submit claims, managers 
 | 2 | [Secrets and code gates](ch-02-secrets-and-code-gates.md) | Which of the 11 flaws a code scanner catches, and a gate that proves it still does | Done |
 | 3 | [Dependencies, images, SBOM](ch-03-dependencies-images-sbom.md) | The planted vulnerable library and the root container caught, and 237 vulnerabilities nobody planted | Done |
 | 4 | [Harden the cluster](ch-04-harden-the-cluster.md) | Root and privileged pods rejected at the door, and a policy that fails closed | Done |
-| 5 | Sign and prove | An unsigned image refused by the cluster | Planned |
-| 6 | The release decision and GitOps | Only the hardened version ever deploys | Planned |
-| 7 | Test the running app | Information leaks found in the live service | Planned |
-| 8 | Attack the pipeline | Every pipeline attack fails, with evidence | Planned |
-| 9 | Observe and operate | An alert firing during a simulated incident | Planned |
-| 10 | Runtime detection (optional) | A shell inside a container, detected | Planned |
+| 5 | [Fix it: the hardened app](ch-05-fix-it.md) | All 11 flaws fixed; the same attacks: 8 of 8 work on the vulnerable app, 0 of 8 on the hardened one | Done |
+| 6 | Sign and prove | An unsigned image refused by the cluster | Planned |
+| 7 | The release decision and GitOps | Only the hardened version ever deploys | Planned |
+| 8 | Test the running app | Information leaks found in the live service | Planned |
+| 9 | Attack the pipeline | Every pipeline attack fails, with evidence | Planned |
+| 10 | Observe and operate | An alert firing during a simulated incident | Planned |
+| 11 | Runtime detection (optional) | A shell inside a container, detected | Planned |
 
 ## What you need
 

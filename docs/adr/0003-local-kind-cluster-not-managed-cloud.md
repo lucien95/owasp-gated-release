@@ -31,4 +31,4 @@ Option B. Revisit for a later project that needs real cloud identity, networking
 ## Consequences
 
 - The README states clearly that this is a laboratory, not production.
-- Runtime detection (Chapter 10) depends on a spike to confirm it works on Docker for Mac.
+- Runtime detection (Chapter 11) depends on a spike to confirm it works on Docker for Mac.

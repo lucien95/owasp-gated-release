@@ -9,16 +9,18 @@ resources:
   - ../../vulnerable/10-db.yaml
   - ../../vulnerable/20-api.yaml
   - good-deployment.yaml
+  - ../../hardened/10-db.yaml
+  - ../../hardened/20-api.yaml
 results:
   - policy: disallow-root-and-privileged
     isValidatingPolicy: true
     kind: Deployment
-    resources: [db, claims-api]
+    resources: [claims-vulnerable/db, claims-vulnerable/claims-api]
     result: fail
   - policy: require-requests-and-memory-limit
     isValidatingPolicy: true
     kind: Deployment
-    resources: [db, claims-api]
+    resources: [claims-vulnerable/db, claims-vulnerable/claims-api]
     result: fail
   - policy: disallow-root-and-privileged
     isValidatingPolicy: true
@@ -29,4 +31,15 @@ results:
     isValidatingPolicy: true
     kind: Deployment
     resources: [good-example]
+    result: pass
+  # Chapter 5: the hardened app's own manifests must pass every policy, with no exception.
+  - policy: disallow-root-and-privileged
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [claims-hardened/db, claims-hardened/claims-api]
+    result: pass
+  - policy: require-requests-and-memory-limit
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [claims-hardened/db, claims-hardened/claims-api]
     result: pass

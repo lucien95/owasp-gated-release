@@ -9,9 +9,13 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# The code is owned by root and only readable by the app user: the running process
-# cannot change its own code.
+# The code is owned by root, readable by everyone and writable by no one: the app user
+# can run it but never change it. The chmod is not optional: COPY keeps the files'
+# permissions from the build machine, and on a laptop those can be owner-only
+# (-rw-------). Owned by root, such files are unreadable to user 10001, and the app
+# crashed with "Permission denied: /app/app/__init__.py" (Chapter 5, What broke).
 COPY app ./app
+RUN chmod -R a=rX /app
 
 # Non-root (fixes Trivy DS-0002 and the uid=0(root) of Chapter 1, attack 9). A fixed
 # numeric ID, so Kubernetes can check runAsNonRoot without reading /etc/passwd.

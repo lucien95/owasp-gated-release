@@ -30,4 +30,4 @@ Option B suits real products, where a vulnerable version should never exist. Her
 ## Consequences
 
 - Shared, harmless code (models, seed data) may later move to a common folder to limit duplication.
-- The vulnerable app is never signed and never deployable once admission control exists (Chapter 5).
+- The vulnerable app is never signed and never deployable once admission control exists (Chapter 6).

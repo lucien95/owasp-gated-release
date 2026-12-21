@@ -1,0 +1,31 @@
+# Chapter 5: the Chapter 1 attacks replayed over HTTP against BOTH apps running in the cluster
+# Captured 2026-12-21 16:43 EST on kind (Kubernetes v1.37.0) with: python3 scripts/replay_attacks.py
+# The script reseeds each app's database, port-forwards to its API, runs the attacks, and reseeds again.
+# F01 (password storage), F09 (audit records) and F11 (dependencies) are not visible over HTTP;
+# apps/hardened/tests/test_attacks.py covers them (see 05-01).
+
+=== vulnerable app (claims-vulnerable): 8 of 8 attacks worked ===
+Flaw  Attack                                   HTTP  Result    What came back
+F05   SQL injection: x' OR '1'='1              200   WORKED    owners returned: [1, 2]
+F06   alice reads bob's claim 3                200   WORKED    {"id":3,"owner_id":1,"amount":"1899.00","description":"New l
+F02   token forged with key "changeme"         200   WORKED    {"id":3,"username":"carol","role":"finance"}
+F04   token signed with "not-the-key"          200   WORKED    {"id":1,"username":"bob","role":"manager"}
+F03   login token has an expiry                -     WORKED    exp: none
+F07   error response leaks internals           500   WORKED    113 line(s)
+F08   bob approves his own claim 3             200   WORKED    {"id":3,"owner_id":1,"amount":"1899.00","description":"New l
+F10   pickle upload runs `id` on the server    201   WORKED    uid=0(root) gid=0(root) groups=0(root)
+
+=== hardened app (claims-hardened): 0 of 8 attacks worked ===
+Flaw  Attack                                   HTTP  Result    What came back
+F05   SQL injection: x' OR '1'='1              200   stopped   owners returned: []
+F06   alice reads bob's claim 3                404   stopped   {"detail":"Claim not found"}
+F02   token forged with key "changeme"         401   stopped   {"detail":"Invalid or expired token"}
+F04   token signed with "not-the-key"          401   stopped   {"detail":"Invalid or expired token"}
+F03   login token has an expiry                -     stopped   exp: 1797890262
+F07   error response leaks internals           500   stopped   1 line(s)
+F08   bob approves his own claim 3             403   stopped   {"detail":"You can only approve claims from your own team, n
+F10   pickle upload runs `id` on the server    422   stopped   {"detail":[{"type":"missing","loc":["body","claims"],"msg":"
+
+# Note on F07: the hardened app still answers 500 to an id that overflows the database integer.
+# The error is not gone; it is handled safely: one line ("Internal server error") instead of a
+# 113-line stack trace. Details go to the server log only.

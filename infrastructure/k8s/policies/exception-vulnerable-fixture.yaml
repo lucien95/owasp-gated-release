@@ -1,7 +1,7 @@
 # Chapter 4 (ADR-0007, decision D-042): the ONE exception to the workload policies.
 #
 # The vulnerable app is a known-bad test fixture. It has to keep running so later
-# chapters can attack it (Chapter 7 scans it live with OWASP ZAP), so it may break the
+# chapters can attack it (Chapter 8 scans it live with OWASP ZAP), so it may break the
 # no-root and resources rules: it stays exactly as Chapter 1 deployed it, the "before"
 # picture. Nothing else may.
 #

@@ -1,0 +1,76 @@
+# The hardened Expense Claims API (apps/hardened), image built locally and copied into
+# the cluster with `kind load` (Chapter 6 replaces this with a signed image from a registry).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claims-api
+  namespace: claims-hardened
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: claims-api
+  template:
+    metadata:
+      labels:
+        app: claims-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001     # the user created in the Dockerfile
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: claims-api:hardened
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+            - name: DATABASE_URL
+              value: postgresql+psycopg://claims:$(DB_PASSWORD)@db:5432/claims
+            - name: JWT_SECRET            # F02 fix: the signing key, from a generated Secret
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: jwt-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true   # the app never writes to its own filesystem
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: claims-api
+  namespace: claims-hardened
+spec:
+  selector:
+    app: claims-api
+  ports:
+    - port: 8000
+      targetPort: 8000

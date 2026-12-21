@@ -38,7 +38,7 @@ The workflow is [`.github/workflows/secrets.yml`](../../.github/workflows/secret
 | Part | What it does | Why |
 | --- | --- | --- |
 | `GITLEAKS_VERSION: "8.30.1"` | The same version as the pre-commit hook | One version to maintain; local and CI give the same answer |
-| `GITLEAKS_SHA256` + `sha256sum --check` | Downloads the official release and refuses to run it unless its checksum matches the published one | A version tag can be moved; a checksum cannot. The same idea as image signing in Chapter 5 |
+| `GITLEAKS_SHA256` + `sha256sum --check` | Downloads the official release and refuses to run it unless its checksum matches the published one | A version tag can be moved; a checksum cannot. The same idea as image signing in Chapter 6 |
 | No third-party action | Gitleaks is run directly, not through `gitleaks-action` | No outside JavaScript running with the job's token; no license key needed if the repository ever moves to an organization |
 | `fetch-depth: 0` | Fetches the whole Git history | By default only the latest commit is fetched. A secret committed and later deleted still lives in older commits |
 | `gitleaks git . --redact` | Scans every commit; `--redact` hides secret values in the log | The log of a public repository is public too |

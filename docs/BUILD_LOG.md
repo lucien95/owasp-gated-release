@@ -60,7 +60,7 @@ One entry per working session, newest first. What we set out to do, what happene
 - Series intro and attack-1 opener recorded (kept outside Git)
 
 **Decisions**
-- The workflow's token is limited to `contents: read` from the start; SHA pinning of actions is deferred to Chapter 8, where the risk is demonstrated
+- The workflow's token is limited to `contents: read` from the start; SHA pinning of actions is deferred to Chapter 9, where the risk is demonstrated
 - "Expected detection" in `VULNERABILITIES.md` is a hypothesis; it becomes "Detected by" only with a failing run as evidence
 
 **What broke**
@@ -115,7 +115,7 @@ One entry per working session, newest first. What we set out to do, what happene
 
 **Decisions**
 - Wildcard CORS stays out of scope as a planted flaw (recorded on the Chapter 1 page)
-- Manifests are applied by hand with `kubectl` until Argo CD arrives in Chapter 6, as ADR-0004 anticipates
+- Manifests are applied by hand with `kubectl` until Argo CD arrives in Chapter 7, as ADR-0004 anticipates
 - Attack clips are recorded silently and narrated afterwards
 
 **What broke**

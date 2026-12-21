@@ -6,7 +6,7 @@
 
 ## Context
 
-Chapters 2 and 3 scan code, dependencies and images before anything runs. Nothing yet stops an unsafe *workload* from running. The vulnerable app's own Kubernetes manifests show the gap: its pods run as root (no `securityContext`), have no CPU or memory limits, and carry the database password in plain text. Chapter 4 needs the cluster itself to refuse such pods, and the same rules need to run in CI so a bad manifest fails before it reaches the cluster. Chapter 5 will need the cluster to refuse unsigned images.
+Chapters 2 and 3 scan code, dependencies and images before anything runs. Nothing yet stops an unsafe *workload* from running. The vulnerable app's own Kubernetes manifests show the gap: its pods run as root (no `securityContext`), have no CPU or memory limits, and carry the database password in plain text. Chapter 4 needs the cluster itself to refuse such pods, and the same rules need to run in CI so a bad manifest fails before it reaches the cluster. Chapter 6 will need the cluster to refuse unsigned images.
 
 Constraints: $0, a local kind cluster (ADR-0003), and policies a learner can read and explain.
 
@@ -14,8 +14,8 @@ Constraints: $0, a local kind cluster (ADR-0003), and policies a learner can rea
 
 | Option | Benefits | Costs and risks |
 | --- | --- | --- |
-| A. Kyverno (CNCF graduated, March 2026) | Policies are Kubernetes resources (`ValidatingPolicy`, CEL expressions); a CLI to test the same policies in CI without a cluster; also verifies image signatures (`ImageValidatingPolicy`), which Chapter 5 needs | One more component to install and keep updated in the cluster |
-| B. Pod Security Admission (built into Kubernetes) | Nothing to install: one label on the namespace; core CKA material | Fixed rule sets only: cannot require CPU/memory limits or a trusted registry, cannot verify signatures, so Chapter 5 would need a second tool anyway |
+| A. Kyverno (CNCF graduated, March 2026) | Policies are Kubernetes resources (`ValidatingPolicy`, CEL expressions); a CLI to test the same policies in CI without a cluster; also verifies image signatures (`ImageValidatingPolicy`), which Chapter 6 needs | One more component to install and keep updated in the cluster |
+| B. Pod Security Admission (built into Kubernetes) | Nothing to install: one label on the namespace; core CKA material | Fixed rule sets only: cannot require CPU/memory limits or a trusted registry, cannot verify signatures, so Chapter 6 would need a second tool anyway |
 | C. OPA Gatekeeper | Very flexible; Rego is widely used | A second policy language (Rego) to learn and explain; more machinery than these rules need |
 
 ## Decision
@@ -24,7 +24,7 @@ Option A. Kyverno v1.20.0, installed from the release's `install.yaml` (a tagged
 
 ## Why
 
-One tool covers Chapter 4 (refuse unsafe pods) and Chapter 5 (refuse unsigned images), and the same policy files run in the cluster and in CI. The tradeoff we accept: an extra component in the cluster, which itself becomes something to patch and monitor.
+One tool covers Chapter 4 (refuse unsafe pods) and Chapter 6 (refuse unsigned images), and the same policy files run in the cluster and in CI. The tradeoff we accept: an extra component in the cluster, which itself becomes something to patch and monitor.
 
 ## Rejected alternative
 

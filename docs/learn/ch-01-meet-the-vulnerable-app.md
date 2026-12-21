@@ -445,7 +445,7 @@ Why: the release gate this project builds decides what may run *in the cluster*.
 - **Pod, Deployment, Service.** A **pod** is one or more containers running together. A **Deployment** keeps the requested number of pods running and replaces any that die. A **Service** gives those pods one stable name and address, because pods come and go with new addresses. In GCP terms: a Deployment is like a managed instance group, and a Service is like the internal load balancer in front of it.
 - **Labels and selectors.** Nothing is wired together by name. The Deployment stamps `app: db` on its pods, and the Service sends traffic to whatever pods carry `app: db`. Change a label and traffic silently stops; that is the first thing to check when a Service has no backends.
 - **Service discovery.** Inside the namespace, the database is reachable as `db`, the Service's name. That is why the app's database address, `...@db:5432/claims`, is the same as in Step 4a: Docker networks and Kubernetes Services both resolve names.
-- **Getting the image in.** The cluster's nodes cannot see images on your Mac. `kind load docker-image` copies the image into every node, and `imagePullPolicy: Never` tells Kubernetes not to look for it in a registry. Chapter 5 replaces this with a real registry and signed images.
+- **Getting the image in.** The cluster's nodes cannot see images on your Mac. `kind load docker-image` copies the image into every node, and `imagePullPolicy: Never` tells Kubernetes not to look for it in a registry. Chapter 6 replaces this with a real registry and signed images.
 - **Order matters.** `kubectl apply -f <folder>` reads files in alphabetical order, and the namespace must exist before anything is created in it. That is the only reason the files are numbered `00-`, `10-`, `20-`.
 - **Always name the cluster.** Every command below says `--context kind-owasp-gated-release`. If your `kubeconfig` also holds work or cloud clusters, a command without it goes to whichever cluster happens to be current. Naming the target every time is a cheap habit that prevents an expensive mistake.
 
@@ -461,7 +461,7 @@ The manifests pass schema validation (`kubeconform -strict`) and the Gitleaks sc
 
 **No new flaw is planted, but these manifests are the kind Chapter 4 exists to refuse.** As an ordinary first deployment, they have: the database password in plain text in Git; containers running as `root`; no CPU or memory limits, so one pod can starve the node; no readiness check, so traffic can arrive before the app (or the database) is ready; no NetworkPolicy, so every pod can reach the database; and a database with no volume, so a restart loses everything. Each becomes a rule, a refusal and a fix later. They are listed here so that nobody mistakes them for good practice.
 
-**Until Chapter 6, you apply changes by hand.** [ADR-0004](../adr/0004-separate-application-and-platform-pipelines.md) makes Argo CD the only thing that changes the cluster. Argo CD arrives in Chapter 6; until then, `kubectl apply` stands in for it, and this page says so rather than pretend otherwise.
+**Until Chapter 7, you apply changes by hand.** [ADR-0004](../adr/0004-separate-application-and-platform-pipelines.md) makes Argo CD the only thing that changes the cluster. Argo CD arrives in Chapter 7; until then, `kubectl apply` stands in for it, and this page says so rather than pretend otherwise.
 
 **Run it.** From the repository root, with the cluster up (`make status` shows three `Ready` nodes):
 
@@ -494,7 +494,7 @@ Expected: `kind load` reports the image loading onto all three nodes; `apply` re
 
 Evidence:
 
-- `kind load` copied the image onto all three nodes ([raw](../evidence/ch-01/01-04b-kind-load.txt)). The ID it reports, `sha256:77a14138af88...`, is the same ID `docker image ls` showed in Step 4a ([raw](../evidence/ch-01/01-04a-image.txt)): the cluster runs exactly the image that was built, byte for byte. Chapter 5 turns that check into a signature.
+- `kind load` copied the image onto all three nodes ([raw](../evidence/ch-01/01-04b-kind-load.txt)). The ID it reports, `sha256:77a14138af88...`, is the same ID `docker image ls` showed in Step 4a ([raw](../evidence/ch-01/01-04a-image.txt)): the cluster runs exactly the image that was built, byte for byte. Chapter 6 turns that check into a signature.
 - `apply` created the namespace, two Deployments and two Services ([raw](../evidence/ch-01/01-04b-apply.txt)).
 - Both pods are `Running`, and on **different nodes**: the API on `worker2`, the database on `worker` ([raw](../evidence/ch-01/01-04b-pods.txt)). Each Service's `SELECTOR` column shows the label that connects it to its pod. So every database call crosses from one node to another through the `db` Service, and the app never needs to know where the database is.
 - The seed ran inside the API pod against the cluster's database ([raw](../evidence/ch-01/01-04b-seed.txt)): `Seeded 3 users and 3 claims.`
@@ -763,7 +763,7 @@ The workflow lives in [`.github/workflows/app-ci.yml`](../../.github/workflows/a
 | `pytest -v` | Runs the 16 tests, one line per test | The list of passing tests is the evidence |
 | `build` with `needs: test` | Builds the image only after the tests pass | The only "gate" so far, and it checks function, not security |
 
-One decision to note: the actions are referenced by version tag (`@v7`), not by commit SHA. A tag can be moved by whoever controls the action; a SHA cannot. Pipeline attacks are Chapter 8's subject, so SHA pinning arrives there, against a demonstrated risk.
+One decision to note: the actions are referenced by version tag (`@v7`), not by commit SHA. A tag can be moved by whoever controls the action; a SHA cannot. Pipeline attacks are Chapter 9's subject, so SHA pinning arrives there, against a demonstrated risk.
 
 Evidence ([run 47612971519](https://github.com/lucien95/owasp-gated-release/actions/runs/47612971519), [step results from the GitHub API](../evidence/ch-01/01-06-ci-run.txt)):
 
@@ -809,7 +809,7 @@ This chapter is only the first of the four:
 | A02 Security Misconfiguration | Debug mode leaking stack traces | Wildcard CORS | Browsers never attach bearer tokens, so wildcard CORS has almost no attack here; planting it would teach that every scanner finding is equally serious | — |
 | How some flaws are shown | As chains (F05 + F01, F02 + F10 + F06) | Each flaw only in isolation | Real breaches combine small holes; the chains also show why each fix matters on its own | — |
 | Dependency check in this chapter | pip-audit | Trivy | One job, no new concepts; image scanning is Chapter 3's subject | — |
-| Actions in the workflow | Version tags (`@v7`), token limited to `contents: read` | Commit SHAs now | SHA pinning is a Chapter 8 fix, shown against a demonstrated risk; least privilege costs nothing, so it is in from the start | — |
+| Actions in the workflow | Version tags (`@v7`), token limited to `contents: read` | Commit SHAs now | SHA pinning is a Chapter 9 fix, shown against a demonstrated risk; least privilege costs nothing, so it is in from the start | — |
 
 ## Check your understanding
 

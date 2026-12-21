@@ -1,0 +1,6 @@
+# The hardened app runs in its own namespace. No Kyverno exception applies here:
+# every pod must pass every policy on its own merits (Chapter 4).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claims-hardened

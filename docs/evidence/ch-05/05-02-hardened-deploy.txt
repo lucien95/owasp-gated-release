@@ -1,0 +1,43 @@
+# Chapter 5: deploying the hardened app to the cluster (make hardened), first failure and fix
+# Captured 2026-12-21. kind (Kubernetes v1.37.0), Kyverno v1.20.0 enforcing both policies, NO exception.
+
+## First attempt: database fine as non-root (uid 70), API crash-looping
+$ make hardened
+...
+namespace/claims-hardened created
+secret/db-credentials created
+secret/app-secrets created
+deployment.apps/db created
+deployment.apps/claims-api created
+deployment "db" successfully rolled out
+Waiting for deployment "claims-api" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+$ kubectl get pods -n claims-hardened
+claims-api-7b557d9fb4-m8khs   0/1     CrashLoopBackOff   5 (4s ago)   3m6s
+db-686794b9f4-tlktq           1/1     Running            0            3m6s
+$ kubectl logs -n claims-hardened deploy/claims-api --previous --tail=15
+  ...
+PermissionError: [Errno 13] Permission denied: '/app/app/__init__.py'
+$ ls -l apps/hardened/app | head -4
+-rw-------@ 1 lucient  staff     0 Dec 21 15:17 __init__.py
+-rw-------@ 1 lucient  staff   912 Dec 21 15:17 audit.py
+-rw-------@ 1 lucient  staff  2729 Dec 21 15:17 auth.py
+
+# Cause: COPY keeps the build machine's file permissions. Owner-only files, owned by root inside the
+# image, are unreadable to the app's user 10001. The vulnerable app never hit this: it runs as root.
+# CI did not catch it: git checkout on GitHub's runners creates files as -rw-r--r--.
+# Fix (apps/hardened/Dockerfile): after COPY app ./app ->  RUN chmod -R a=rX /app
+# (readable by everyone, writable by no one). make hardened now also restarts the API,
+# because a rebuilt image with the same tag does not change the Deployment.
+
+## Second attempt
+$ make hardened
+...
+Seeded 3 users and 3 claims.
+$ kubectl get pods -n claims-hardened
+claims-api-7b557d9fb4-m8khs   0/1     Error     6 (66s ago)   7m13s     <- old pod, being removed
+claims-api-844cc45897-2ln48   1/1     Running   0             2s
+db-686794b9f4-tlktq           1/1     Running   0             7m13s
+$ kubectl exec -n claims-hardened deploy/claims-api -- id
+uid=10001(app) gid=10001(app) groups=10001(app)
+# Chapter 1, attack 9, against the vulnerable app: uid=0(root) gid=0(root) groups=0(root)
