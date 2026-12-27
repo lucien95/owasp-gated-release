@@ -1,0 +1,52 @@
+# Chapter 7 (ADR-0010): only Argo CD may change the hardened app.
+#
+# Why: GitOps only means something if Git is the only way in. Argo CD's self-heal
+# would revert a hand-made change, but only after it had already run. This policy
+# refuses the change before it happens, even from a cluster admin.
+#
+# Who is still allowed:
+#   - Argo CD's application controller (it applies what is in Git);
+#   - Kubernetes' own controllers in kube-system (for example, the Deployment
+#     controller writes a revision annotation on every Deployment it manages).
+# Pods are not covered: the ReplicaSet controller creates them from the Deployment
+# that Argo CD applied. Secrets are not covered: they are generated outside Git (D-043).
+#
+# Limit: a cluster admin can still delete this policy (ADR-0010).
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: only-argocd-changes-hardened-app
+spec:
+  validationActions:
+    - Deny
+
+  matchConstraints:
+    resourceRules:
+      # deployments/scale too: `kubectl scale` changes replicas through the scale
+      # subresource, not the Deployment itself. Without it, the first test of this
+      # policy (`kubectl scale ... --replicas=3` as admin) was ALLOWED (Chapter 7).
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["deployments", "deployments/scale"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["services", "configmaps"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [claims-hardened]
+
+  variables:
+    - name: user
+      expression: "request.userInfo.username"
+
+  validations:
+    - expression: >-
+        variables.user == 'system:serviceaccount:argocd:argocd-application-controller' ||
+        variables.user.startsWith('system:serviceaccount:kube-system:') ||
+        variables.user == 'system:kube-controller-manager'
+      messageExpression: >-
+        'Only Argo CD may change the hardened app (ADR-0010). Commit the change to Git instead. Request made by: ' + variables.user

@@ -4,9 +4,14 @@
 CLUSTER      := owasp-gated-release
 KIND_CONFIG  := infrastructure/kind/cluster.yaml
 KYVERNO_VERSION := v1.20.0
+# Argo CD (Chapter 7, ADR-0010): pinned patch of the 3.6 line. The checksum is of the
+# tag's manifests/install.yaml, recorded when it was first downloaded (2026-12-26).
+ARGOCD_VERSION := v3.6.7
+ARGOCD_INSTALL_SHA256 := d66136c93d0bb5af563e5dc784dfdf1276e13a2e2dbcd559454c84ebebcfbb04
+ARGOCD_DIR := infrastructure/k8s/argocd/install
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno secrets hardened
+.PHONY: help up down status kyverno argocd release secrets hardened
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -34,6 +39,16 @@ kyverno: ## Install Kyverno, the admission policy engine (pinned version, ADR-00
 	kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-$(CLUSTER)
 	@./scripts/kyverno-enable-exceptions.sh $(CLUSTER)
 
+argocd: ## Install Argo CD (pinned, checksum-checked, with resource limits; ADR-0010)
+	@mkdir -p $(ARGOCD_DIR)/upstream
+	curl -sSfL -o $(ARGOCD_DIR)/upstream/install.yaml https://raw.githubusercontent.com/argoproj/argo-cd/$(ARGOCD_VERSION)/manifests/install.yaml
+	@echo "$(ARGOCD_INSTALL_SHA256)  $(ARGOCD_DIR)/upstream/install.yaml" | shasum -a 256 -c -
+	$(KUBECTL) create namespace argocd --dry-run=client -o yaml | $(KUBECTL) apply -f -
+	@# Server-side apply: Argo CD's CRDs are too large for client-side apply annotations.
+	$(KUBECTL) apply --server-side --force-conflicts -k $(ARGOCD_DIR)
+	$(KUBECTL) rollout status statefulset/argocd-application-controller -n argocd --timeout=300s
+	$(KUBECTL) wait --for=condition=Available deployment --all -n argocd --timeout=300s
+
 secrets: ## Create the database password as a Secret in the cluster (random, never in Git; D-043)
 	@if kubectl get secret db-credentials -n claims-vulnerable --context kind-$(CLUSTER) >/dev/null 2>&1; then \
 		echo "Secret db-credentials already exists. Nothing to do."; \
@@ -45,15 +60,18 @@ secrets: ## Create the database password as a Secret in the cluster (random, nev
 HARDENED_DIR := infrastructure/k8s/hardened
 KUBECTL      := kubectl --context kind-$(CLUSTER)
 
-hardened: ## Deploy the signed hardened app from GHCR and seed it (Chapters 5-6, ADR-0009)
-	@# No local build since Chapter 6: the cluster pulls the image hardened-ci signed.
+release: ## Hand the hardened app to Argo CD: it deploys from Git from now on (Chapter 7, ADR-0010)
+	$(KUBECTL) apply -f infrastructure/k8s/argocd/apps/
+
+hardened: ## Create the hardened app's generated secrets and seed it; Argo CD deploys it (Chapters 5-7)
+	@# No local build since Chapter 6, no kubectl apply since Chapter 7: Argo CD applies
+	@# infrastructure/k8s/hardened/ from Git. Only the Secrets (never in Git) are made here.
 	$(KUBECTL) apply -f $(HARDENED_DIR)/00-namespace.yaml
 	@# Two generated secrets, never in Git: the database password and the token-signing key (F02 fix).
 	@$(KUBECTL) get secret db-credentials -n claims-hardened >/dev/null 2>&1 || \
 		$(KUBECTL) create secret generic db-credentials -n claims-hardened --from-literal=password="$$(openssl rand -hex 24)"
 	@$(KUBECTL) get secret app-secrets -n claims-hardened >/dev/null 2>&1 || \
 		$(KUBECTL) create secret generic app-secrets -n claims-hardened --from-literal=jwt-secret="$$(openssl rand -hex 32)"
-	$(KUBECTL) apply -f $(HARDENED_DIR)/
 	$(KUBECTL) rollout status deployment/db -n claims-hardened --timeout=180s
 	$(KUBECTL) rollout status deployment/claims-api -n claims-hardened --timeout=180s
 	$(KUBECTL) exec -n claims-hardened deploy/claims-api -- python -m app.seed

@@ -1,0 +1,45 @@
+# 07-01 Argo CD v3.6.7 installed: checksum-checked, every container with requests/limits
+# Source: Lucien's terminal, M3 Mac, kind cluster owasp-gated-release, 2026-12-26 ~21:45-22:10 ET.
+
+# First attempt (memory limits too low): two components never became ready
+$ make argocd
+curl -sSfL -o infrastructure/k8s/argocd/install/upstream/install.yaml https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+infrastructure/k8s/argocd/install/upstream/install.yaml: OK
+...
+deployment.apps/argocd-applicationset-controller condition met
+deployment.apps/argocd-dex-server condition met
+deployment.apps/argocd-notifications-controller condition met
+deployment.apps/argocd-redis condition met
+timed out waiting for the condition on deployments/argocd-repo-server
+timed out waiting for the condition on deployments/argocd-server
+make: *** [argocd] Error 1
+
+$ kubectl describe pod -n argocd -l app.kubernetes.io/name=argocd-repo-server | tail -n 40
+...
+  Warning  BackOff    8m51s (x9 over 13m)  kubelet            spec.initContainers{copyutil}: Back-off restarting failed container copyutil in pod argocd-repo-server-6dd8c5cc97-8wv5c_argocd(...)
+  Normal   Created    8m17s (x7 over 13m)  kubelet            spec.initContainers{copyutil}: Container created
+...
+# Cause: the copyutil init container copies the ~200 MB argocd binary; its 64Mi memory
+# limit (set by our resources patch) was too low. Fix: copyutil 256Mi, argocd-server 512Mi.
+
+# Second attempt
+$ make argocd
+...
+deployment.apps/argocd-applicationset-controller condition met
+deployment.apps/argocd-dex-server condition met
+deployment.apps/argocd-notifications-controller condition met
+deployment.apps/argocd-redis condition met
+deployment.apps/argocd-repo-server condition met
+deployment.apps/argocd-server condition met
+$ kubectl get pods -n argocd
+NAME                                                READY   STATUS    RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running   0          26m
+argocd-applicationset-controller-7fc94bb4dc-6tlnm   1/1     Running   0          26m
+argocd-dex-server-5fdbff7ccd-gfzlm                  1/1     Running   0          12s
+argocd-notifications-controller-84ccb4fc7d-hsflp    1/1     Running   0          26m
+argocd-redis-7898f4449f-bvlgf                       1/1     Running   0          26m
+argocd-repo-server-6dd8c5cc97-8wv5c                 1/1     Running   0          26m
+argocd-repo-server-7444dd69d5-8xb2w                 0/1     Running   0          12s
+argocd-server-5fd758c79b-wxl9m                      1/1     Running   0          26m
+argocd-server-75c5b8c6d8-kbcxf                      0/1     Running   0          12s
+# (the 0/1 pods were the new versions rolling out; the policy check ran on every pod)

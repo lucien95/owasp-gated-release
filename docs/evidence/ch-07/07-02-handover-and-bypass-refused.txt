@@ -1,0 +1,34 @@
+# 07-02 Argo CD takes over the hardened app; a direct admin change is refused
+# Source: Lucien's terminal, 2026-12-26 ~22:14-22:17 ET.
+
+$ make release
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/argocd/apps/
+application.argoproj.io/claims-hardened created
+appproject.argoproj.io/claims-release created
+$ kubectl get applications -n argocd
+NAME              SYNC STATUS   HEALTH STATUS
+claims-hardened   Synced        Healthy
+$ kubectl apply -f infrastructure/k8s/policies/only-argocd-changes-hardened-app.yaml
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app created
+
+# FIRST TEST: the bypass got through. `kubectl scale` uses the deployments/scale
+# subresource, which the policy did not list.
+$ kubectl scale deployment/claims-api -n claims-hardened --replicas=3
+deployment.apps/claims-api scaled
+
+# Argo CD self-heal put it back to what Git says (1 replica), after the fact:
+$ kubectl get deployment claims-api -n claims-hardened
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+claims-api   1/1     1            1           5d6h
+
+# Policy fixed: resources now ["deployments", "deployments/scale"]
+$ kubectl apply -f infrastructure/k8s/policies/only-argocd-changes-hardened-app.yaml
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app configured
+$ kubectl get validatingpolicies.policies.kyverno.io only-argocd-changes-hardened-app
+NAME                               AGE     READY
+only-argocd-changes-hardened-app   3m36s   true
+
+$ kubectl scale deployment/claims-api -n claims-hardened --replicas=3
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail-bfd657ec" denied the request: Policy only-argocd-changes-hardened-app failed: Only Argo CD may change the hardened app (ADR-0010). Commit the change to Git instead. Request made by: kubernetes-admin
+$ kubectl label deployment/claims-api -n claims-hardened bypass=test
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail-bfd657ec" denied the request: Policy only-argocd-changes-hardened-app failed: Only Argo CD may change the hardened app (ADR-0010). Commit the change to Git instead. Request made by: kubernetes-admin

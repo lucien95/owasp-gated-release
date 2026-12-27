@@ -1,0 +1,14 @@
+# Chapter 7 (ADR-0010): Argo CD, pinned, installed as-is from upstream plus one change:
+# CPU and memory requests and a memory limit on every container, so Argo CD's own pods
+# pass the Chapter 4 policy (require-requests-and-memory-limit). The policy is NOT
+# relaxed for the argocd namespace: the deploy tool follows the same rules as the apps.
+#
+# upstream/install.yaml is downloaded and checksum-checked by `make argocd` (not in Git:
+# 37,000 lines of someone else's manifest; the pin and checksum are in the Makefile).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - upstream/install.yaml
+patches:
+  - path: resources-patch.yaml

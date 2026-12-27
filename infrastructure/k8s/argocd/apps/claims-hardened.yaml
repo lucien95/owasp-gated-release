@@ -1,0 +1,20 @@
+# Chapter 7 (ADR-0010): Argo CD keeps the cluster equal to infrastructure/k8s/hardened/
+# on the main branch. A change to the hardened app is a commit; nothing else.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: claims-hardened
+  namespace: argocd
+spec:
+  project: claims-release
+  source:
+    repoURL: https://github.com/lucien95/owasp-gated-release.git
+    targetRevision: main
+    path: infrastructure/k8s/hardened
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: claims-hardened
+  syncPolicy:
+    automated:
+      prune: true     # something deleted from Git is deleted from the cluster
+      selfHeal: true  # a change made outside Git is reverted

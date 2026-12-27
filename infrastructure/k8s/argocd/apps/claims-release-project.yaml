@@ -1,0 +1,25 @@
+# Chapter 7 (ADR-0010): what the release path is allowed to do, and nothing more.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: claims-release
+  namespace: argocd
+spec:
+  description: Release path for the hardened claims API only (ADR-0010).
+  # Only this repository can be a source.
+  sourceRepos:
+    - https://github.com/lucien95/owasp-gated-release.git
+  # Only the hardened app's namespace, in this cluster, can be a destination.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: claims-hardened
+  # Cluster-wide kinds: only the namespace itself.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  # Namespaced kinds: only what the hardened app uses.
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service

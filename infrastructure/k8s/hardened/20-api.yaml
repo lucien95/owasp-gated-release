@@ -6,6 +6,10 @@ kind: Deployment
 metadata:
   name: claims-api
   namespace: claims-hardened
+  labels:
+    # Chapter 7: added through Git to prove the release path works with the
+    # only-argocd policy on (kubectl label was refused; this commit was applied).
+    app.kubernetes.io/part-of: owasp-gated-release
 spec:
   replicas: 1
   selector:
