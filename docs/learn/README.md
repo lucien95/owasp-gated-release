@@ -16,7 +16,7 @@ A small team ships an expense-claims service: employees submit claims, managers 
 | 3 | [Dependencies, images, SBOM](ch-03-dependencies-images-sbom.md) | The planted vulnerable library and the root container caught, and 237 vulnerabilities nobody planted | Done |
 | 4 | [Harden the cluster](ch-04-harden-the-cluster.md) | Root and privileged pods rejected at the door, and a policy that fails closed | Done |
 | 5 | [Fix it: the hardened app](ch-05-fix-it.md) | All 11 flaws fixed; the same attacks: 8 of 8 work on the vulnerable app, 0 of 8 on the hardened one | Done |
-| 6 | Sign and prove | An unsigned image refused by the cluster | Planned |
+| 6 | [Sign and prove](ch-06-sign-and-prove.md) | The same pod, signed vs unsigned: allowed vs denied, with no private key anywhere | Done |
 | 7 | The release decision and GitOps | Only the hardened version ever deploys | Planned |
 | 8 | Test the running app | Information leaks found in the live service | Planned |
 | 9 | Attack the pipeline | Every pipeline attack fails, with evidence | Planned |
