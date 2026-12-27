@@ -2,8 +2,8 @@
 # app-ci passes only if every planted flaw is still DETECTED in the vulnerable app;
 # hardened-ci passes only if the hardened app is CLEAN, and if every Chapter 1 attack,
 # replayed as a test, fails against the hardened app and still succeeds against the
-# vulnerable one (ADR-0007). Chapter 6 adds signing: only an image that passed this
-# pipeline will be signed.
+# vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, the exact image that
+# passed every gate is pushed to GHCR and signed keylessly (ADR-0009). Nothing else is signed.
 name: hardened-ci
 
 on:
@@ -171,3 +171,93 @@ jobs:
         with:
           name: hardened-sbom
           path: sbom-hardened.cdx.json
+
+      # Hand the scanned image to the publish job, so the image that is signed is the image
+      # that was scanned (a rebuild could differ). Its image ID is checked again there.
+      - name: Save the scanned image for the publish job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker image inspect claims-api:hardened --format '{{.Id}}' > image-id.txt
+          docker save claims-api:hardened -o claims-api-hardened.tar
+
+      - name: Keep the scanned image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardened-image
+          path: |
+            claims-api-hardened.tar
+            image-id.txt
+          retention-days: 1
+
+  # Chapter 6: push and sign. Runs only for a push to main, and only after every gate
+  # passed (tests + attack replay, Semgrep, image build and scans).
+  publish:
+    needs: [test, sast, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # push to ghcr.io/<this repo>
+      id-token: write   # let Cosign ask GitHub for this run's OIDC identity (no stored key)
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/claims-api
+      COSIGN_VERSION: "3.1.7"
+      COSIGN_SHA256: "51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe"
+      # The identity the cluster will require (ADR-0009): this workflow, on main.
+      SIGNER: https://github.com/${{ github.repository }}/.github/workflows/hardened-ci.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - name: Get the scanned image
+        uses: actions/download-artifact@v8
+        with:
+          name: hardened-image
+
+      - name: Load it and confirm it is the image that was scanned
+        run: |
+          docker load -i claims-api-hardened.tar
+          scanned="$(cat image-id.txt)"
+          loaded="$(docker image inspect claims-api:hardened --format '{{.Id}}')"
+          echo "scanned: $scanned"
+          echo "loaded:  $loaded"
+          test "$scanned" = "$loaded"
+
+      # GITHUB_TOKEN lives only for this run; no personal token is stored anywhere.
+      - name: Log in to GHCR with this run's token
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push it, tagged with the commit
+        run: |
+          tag="$IMAGE:sha-${GITHUB_SHA::12}"
+          docker tag claims-api:hardened "$tag"
+          docker push "$tag"
+          # Sign the digest, never the tag: a tag can be moved to other content.
+          ref="$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')"
+          echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
+          echo "Pushed: $ref"
+
+      - name: Install Cosign (pinned, checksum-verified)
+        run: |
+          curl -sSfL -o cosign "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+          echo "${COSIGN_SHA256}  cosign" | sha256sum --check
+          install -m 0755 cosign "$RUNNER_TEMP/cosign"
+
+      # Keyless: GitHub's OIDC token -> short-lived certificate from Fulcio -> signature,
+      # recorded in the public Rekor log and stored in GHCR next to the image.
+      - name: Sign the image (keyless)
+        run: $RUNNER_TEMP/cosign sign --yes "$IMAGE_REF"
+
+      # Same two values the Kyverno policy checks. If this fails, the cluster would refuse it too.
+      - name: Verify the signature exactly as the cluster will
+        run: |
+          $RUNNER_TEMP/cosign verify "$IMAGE_REF" \
+            --certificate-identity "$SIGNER" \
+            --certificate-oidc-issuer "$ISSUER" > verify.json
+          {
+            echo "### Signed image"
+            echo ""
+            echo "- Image: \`$IMAGE_REF\`"
+            echo "- Signer: \`$SIGNER\`"
+            echo "- Issuer: \`$ISSUER\`"
+            echo "- Cosign v${COSIGN_VERSION}: verified"
+          } >> "$GITHUB_STEP_SUMMARY"
