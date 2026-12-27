@@ -135,8 +135,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The source label links the GHCR package to this repo (Chapter 6).
       - name: Build the container image
-        run: docker build -t claims-api:hardened apps/hardened
+        run: |
+          docker build -t claims-api:hardened \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            apps/hardened
 
       - name: Check the image runs as a non-root user
         run: |
@@ -232,7 +236,10 @@ jobs:
           docker tag claims-api:hardened "$tag"
           docker push "$tag"
           # Sign the digest, never the tag: a tag can be moved to other content.
-          ref="$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')"
+          # Take the digest GHCR returned for THIS repository; the image can carry other
+          # RepoDigests (the first entry was a local claims-api@sha256 name, bug in run #3).
+          ref="$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGE}@sha256:" | head -n 1)"
+          test -n "$ref"
           echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
           echo "Pushed: $ref"
 
