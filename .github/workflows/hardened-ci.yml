@@ -2,9 +2,9 @@
 # app-ci passes only if every planted flaw is still DETECTED in the vulnerable app;
 # hardened-ci passes only if the hardened app is CLEAN, and if every Chapter 1 attack,
 # replayed as a test, fails against the hardened app and still succeeds against the
-# vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, the exact images that
-# passed every gate (one per CPU architecture) are pushed to GHCR as one multi-arch image
-# and signed keylessly (ADR-0009). Nothing else is signed.
+# vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, each build job pushes the
+# image it scanned (one per CPU architecture); publish combines them into one multi-arch
+# image and signs it keylessly, after every gate passed (ADR-0009). Nothing else is signed.
 name: hardened-ci
 
 on:
@@ -144,9 +144,15 @@ jobs:
             trivy_asset: Linux-ARM64
             trivy_sha256: "ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3"
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      # Push this architecture's scanned image (main only; see the last steps). Fork PRs
+      # get a read-only token anyway. Signing (id-token) is NOT granted here: publish only.
+      packages: write
     env:
       TRIVY_VERSION: "0.76.2"
       LOCAL_IMAGE: claims-api:hardened-${{ matrix.arch }}
+      IMAGE: ghcr.io/${{ github.repository }}/claims-api
     steps:
       - uses: actions/checkout@v7
 
@@ -192,25 +198,35 @@ jobs:
           name: hardened-sbom-${{ matrix.arch }}
           path: sbom-hardened-${{ matrix.arch }}.cdx.json
 
-      # Hand the scanned image to the publish job, so the image that is signed is the image
-      # that was scanned (a rebuild could differ). Its image ID is checked again there.
-      - name: Save the scanned image for the publish job
+      # Push the image this job just scanned, from the same machine (run #5 lesson: moving
+      # an ARM image to an Intel machine changed its ID, so the "same image" check failed).
+      # The tag is unsigned: only the multi-arch image built by publish is signed.
+      - name: Log in to GHCR with this run's token
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push the scanned image (unsigned, this architecture only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          docker image inspect "$LOCAL_IMAGE" --format '{{.Id}}' > image-id-${{ matrix.arch }}.txt
-          docker save "$LOCAL_IMAGE" -o claims-api-hardened-${{ matrix.arch }}.tar
+          tag="$IMAGE:sha-${GITHUB_SHA::12}-${{ matrix.arch }}"
+          docker tag "$LOCAL_IMAGE" "$tag"
+          docker push "$tag"
+          # Take the digest GHCR returned for THIS repository (run #3 bug: never "item 0").
+          ref="$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGE}@sha256:" | head -n 1)"
+          test -n "$ref"
+          echo "$ref" > digest-${{ matrix.arch }}.txt
+          echo "Pushed: $ref"
 
-      - name: Keep the scanned image
+      # Pass the digest (not the tag) to publish: a tag could be moved in between.
+      - name: Hand the digest to the publish job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
         with:
-          name: hardened-image-${{ matrix.arch }}
-          path: |
-            claims-api-hardened-${{ matrix.arch }}.tar
-            image-id-${{ matrix.arch }}.txt
+          name: digest-${{ matrix.arch }}
+          path: digest-${{ matrix.arch }}.txt
           retention-days: 1
 
-  # Chapter 6: push and sign. Runs only for a push to main, and only after every gate
+  # Chapter 6: combine and sign. Runs only for a push to main, and only after every gate
   # passed (tests + attack replay, Semgrep, both image builds and scans).
   publish:
     needs: [test, sast, build]
@@ -228,43 +244,27 @@ jobs:
       SIGNER: https://github.com/${{ github.repository }}/.github/workflows/hardened-ci.yml@refs/heads/main
       ISSUER: https://token.actions.githubusercontent.com
     steps:
-      - name: Get both scanned images
+      - name: Get the two pushed digests
         uses: actions/download-artifact@v8
         with:
-          pattern: hardened-image-*
+          pattern: digest-*
           merge-multiple: true
-
-      - name: Load them and confirm each is the image that was scanned
-        run: |
-          for arch in amd64 arm64; do
-            docker load -i "claims-api-hardened-$arch.tar"
-            scanned="$(cat "image-id-$arch.txt")"
-            loaded="$(docker image inspect "claims-api:hardened-$arch" --format '{{.Id}}')"
-            echo "$arch  scanned: $scanned"
-            echo "$arch  loaded:  $loaded"
-            test "$scanned" = "$loaded"
-          done
 
       # GITHUB_TOKEN lives only for this run; no personal token is stored anywhere.
       - name: Log in to GHCR with this run's token
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      # Each architecture is pushed under its own tag, then combined into one multi-arch
-      # image (an index). A machine pulling the index gets the image for its own CPU.
-      - name: Push both architectures, then one multi-arch image
+      # Combine the two scanned images, by digest, into one multi-arch image (an index).
+      # A machine pulling it gets the image for its own CPU.
+      - name: Combine Intel and ARM into one multi-arch image
         run: |
-          base="$IMAGE:sha-${GITHUB_SHA::12}"
-          refs=()
-          for arch in amd64 arm64; do
-            docker tag "claims-api:hardened-$arch" "$base-$arch"
-            docker push "$base-$arch"
-            # Take the digest GHCR returned for THIS repository (run #3 bug: never "item 0").
-            ref="$(docker image inspect "$base-$arch" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGE}@sha256:" | head -n 1)"
-            test -n "$ref"
-            echo "$arch: $ref"
-            refs+=("$ref")
+          amd64="$(cat digest-amd64.txt)"
+          arm64="$(cat digest-arm64.txt)"
+          for ref in "$amd64" "$arm64"; do
+            case "$ref" in "${IMAGE}@sha256:"*) ;; *) echo "unexpected ref: $ref"; exit 1;; esac
           done
-          docker buildx imagetools create -t "$base" "${refs[@]}"
+          base="$IMAGE:sha-${GITHUB_SHA::12}"
+          docker buildx imagetools create -t "$base" "$amd64" "$arm64"
           digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest}}' | jq -r .digest)"
           test -n "$digest" && test "$digest" != "null"
           echo "IMAGE_REF=$IMAGE@$digest" >> "$GITHUB_ENV"
