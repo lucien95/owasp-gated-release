@@ -70,8 +70,10 @@ def test_f04_token_signed_with_a_wrong_key_is_rejected(client):
 def test_f05_sql_injection_in_status_filter_returns_nothing(client):
     token = login(client, "alice", "alice123")
     response = client.get("/claims", params={"status": "x' OR '1'='1"}, headers=bearer(token))
-    assert response.status_code == 200
-    assert response.json() == []
+    # Since Chapter 8 the status must be one of the real statuses: the payload is refused
+    # outright (422) instead of being compared as data and matching nothing (200, []).
+    assert response.status_code == 422
+    assert "owner_id" not in response.text
 
 
 # F06 · A01 Broken Access Control (attack 2): alice reads bob's claim 3

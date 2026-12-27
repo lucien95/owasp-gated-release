@@ -40,3 +40,13 @@ def test_every_response_says_nosniff(client):
     token = login(client, "alice", "alice123")
     for response in (client.get("/health"), client.get("/claims", headers=bearer(token)), client.get("/claims/1", headers=bearer(token))):
         assert response.headers.get("x-content-type-options") == "nosniff"
+
+
+def test_status_filter_accepts_only_real_statuses(client):
+    """Allow-list: real statuses work; anything else, short or long, gets the same 422.
+    (The first fix answered 200 for "claims" and 422 for a long value; ZAP read that
+    difference as a Path Traversal.)"""
+    token = login(client, "alice", "alice123")
+    assert client.get("/claims", params={"status": "submitted"}, headers=bearer(token)).status_code == 200
+    for value in ("claims", "x" * 40, "../../etc/passwd"):
+        assert client.get("/claims", params={"status": value}, headers=bearer(token)).status_code == 422

@@ -1,0 +1,25 @@
+# 08-04 First CI run of the DAST gate after the fixes (hardened-ci run #8, commit 6fe2887):
+# the 500s and the missing nosniff header are gone; a new High appears, and it is false.
+# Source: GitHub Actions, job `dast`, 2026-12-27 ~13:20 ET (screenshots by Lucien).
+
+Scan the hardened app (ZAP, logged in):
+  SKIP: Cross Site Scripting (DOM Based) [40026]
+  WARN-NEW: Cross Site Scripting Weakness (Persistent in JSON Response) [40014] x 1
+          http://host.docker.internal:8002/claims (200 OK)
+  WARN-NEW: Path Traversal [6] x 1
+          http://host.docker.internal:8002/claims?status=claims (200 OK)
+  FAIL-NEW: 0  FAIL-INPROG: 0  WARN-NEW: 2  WARN-INPROG: 0  INFO: 0  IGNORE: 0  PASS: 111
+
+DAST gate:
+  vulnerable  must raise SQL Injection (F05) [40018]: found
+  hardened    High   [6] Path Traversal: NOT ALLOWED
+  hardened    Low    [40014] Cross Site Scripting Weakness (Persistent in JSON Response): NOT ALLOWED
+  DAST gate FAILED  -> publish and propose-release skipped (nothing signed, nothing released)
+
+# Why the Path Traversal is false: the app never opens files; `status` only goes into a
+# bound database filter. ZAP's rule put the page name ("claims") into the parameter and
+# compared it with a random value. The first fix limited status to 20 characters, so
+# "claims" got 200 and ZAP's long random value got 422: a difference ZAP reads as a sign of
+# file access. Fix: status is now an allow-list (submitted|approved|rejected|paid); every
+# other value gets the same 422. Test: test_status_filter_accepts_only_real_statuses.
+# 40014: accepted with a written reason in .zap/accepted-alerts.tsv (decision 2026-12-27).

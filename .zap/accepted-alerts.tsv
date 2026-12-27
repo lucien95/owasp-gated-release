@@ -2,3 +2,4 @@
 # Tab-separated: ZAP rule id, reason. Anything Low or above that is not listed fails the gate.
 # Every line is a decision someone can disagree with: that is the point of writing it down.
 10106	HTTP Only Site: the lab cluster serves plain HTTP on localhost; TLS is out of scope (ADR-0003). A real deployment terminates TLS in front of the API.
+40014	Cross Site Scripting Weakness (Persistent in JSON Response): the API stores text and returns it unchanged inside JSON (application/json, X-Content-Type-Options: nosniff), so a browser never runs it as a page. Encoding for display is the job of whatever renders it. Revisit if a web UI is added. (Decision 2026-12-27.)

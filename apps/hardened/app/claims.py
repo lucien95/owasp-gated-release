@@ -1,9 +1,9 @@
 """Claims: submit, list, view, approve and pay. HARDENED: fixes F05, F06, F08 and F09 (see Chapter 5)."""
 
 from decimal import Decimal
-from typing import Annotated
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,6 +13,11 @@ from app.auth import get_current_user
 from app.db import get_db
 from app.models import Claim, User
 from app.validation import ClaimIdPath, SafeText
+
+# Chapter 8: the status filter accepts only real statuses (an allow-list). Anything else
+# gets the same 422. A first fix (free text, max 20 characters) made ZAP report a false
+# Path Traversal: "claims" got 200, a long random value got 422 (evidence 08-04).
+ClaimStatus = Literal["submitted", "approved", "rejected", "paid"]
 
 router = APIRouter(prefix="/claims", tags=["claims"])
 
@@ -57,7 +62,7 @@ def submit_claim(
 
 @router.get("")
 def list_my_claims(
-    status: Annotated[SafeText | None, Query(max_length=20)] = None,  # Chapter 8: no NUL bytes
+    status: ClaimStatus | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
