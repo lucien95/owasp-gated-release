@@ -17,6 +17,16 @@ app.include_router(imports.router)
 app.include_router(claims.router)
 
 
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Chapter 8 (found by DAST): tell browsers never to guess a response's type.
+    Responses are JSON; nosniff stops a browser treating stored text as HTML or script
+    (ZAP: "X-Content-Type-Options Header Missing", "XSS Weakness in JSON Response")."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @app.exception_handler(Exception)
 async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     """F07 fix: the details of an unexpected error go to the server log, never to the caller."""

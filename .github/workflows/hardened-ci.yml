@@ -5,6 +5,8 @@
 # vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, each build job pushes the
 # image it scanned (one per CPU architecture); publish combines them into one multi-arch
 # image and signs it keylessly, after every gate passed (ADR-0009). Nothing else is signed.
+# Chapter 8 adds DAST: both apps run as containers and OWASP ZAP attacks them, logged in;
+# nothing is signed unless the DAST gate passes (ADR-0011).
 # Chapter 7 adds the release proposal: a pull request that points the hardened Deployment
 # at the new signed digest. A person merges it; Argo CD deploys it (ADR-0010).
 name: hardened-ci
@@ -16,11 +18,15 @@ on:
       - "apps/hardened/**"
       - "apps/vulnerable/**"
       - ".github/workflows/hardened-ci.yml"
+      - ".zap/**"
+      - "scripts/dast*"
   pull_request:
     paths:
       - "apps/hardened/**"
       - "apps/vulnerable/**"
       - ".github/workflows/hardened-ci.yml"
+      - ".zap/**"
+      - "scripts/dast*"
   workflow_dispatch:
 
 permissions:
@@ -228,10 +234,98 @@ jobs:
           path: digest-${{ matrix.arch }}.txt
           retention-days: 1
 
+  # Chapter 8 (ADR-0011): DAST. Both apps run as containers with their own database, and
+  # OWASP ZAP attacks them through their OpenAPI description, logged in as a test user.
+  # Gate (scripts/dast_gate.py): the vulnerable app MUST show the planted SQL injection;
+  # the hardened app must show no High, no server error, nothing not in
+  # .zap/accepted-alerts.tsv. `make dast` runs the same script against the kind cluster.
+  dast:
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      db-hardened:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_DB: claims
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: local-dev-only # throwaway database that exists only for this job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U claims"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      db-vulnerable:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_DB: claims
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: local-dev-only # throwaway database that exists only for this job
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U claims"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      OUT: zap-reports
+      HOST_GW: --add-host=host.docker.internal:host-gateway
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build both apps
+        run: |
+          docker build -t claims-api:hardened apps/hardened
+          docker build -t claims-api:vulnerable apps/vulnerable
+
+      # Each app gets its own database; the containers reach them through the runner.
+      - name: Start both apps and seed the test users
+        run: |
+          docker run -d --name hardened $HOST_GW -p 8002:8000 \
+            -e DATABASE_URL=postgresql+psycopg://claims:local-dev-only@host.docker.internal:5432/claims \
+            -e JWT_SECRET="$(openssl rand -hex 32)" claims-api:hardened
+          docker run -d --name vulnerable $HOST_GW -p 8001:8000 \
+            -e DATABASE_URL=postgresql+psycopg://claims:local-dev-only@host.docker.internal:5433/claims \
+            claims-api:vulnerable
+          for port in 8001 8002; do
+            for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$port/health" && break; sleep 2; done
+          done
+          docker exec vulnerable python -m app.seed
+          docker exec hardened python -m app.seed
+
+      - name: Scan the vulnerable app (ZAP, logged in)
+        run: ./scripts/dast.sh vulnerable http://127.0.0.1:8001 http://host.docker.internal:8001 "$HOST_GW"
+
+      - name: Scan the hardened app (ZAP, logged in)
+        run: ./scripts/dast.sh hardened http://127.0.0.1:8002 http://host.docker.internal:8002 "$HOST_GW"
+
+      - name: What ZAP found
+        if: always()
+        run: |
+          python3 scripts/dast_report.py vulnerable hardened | tee report.txt
+          { echo '### DAST (OWASP ZAP)'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: DAST gate
+        run: python3 scripts/dast_gate.py
+
+      - name: Server log of the hardened app (on failure)
+        if: failure()
+        run: docker logs hardened 2>&1 | tail -n 100
+
+      - name: Keep the ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-reports
+          path: zap-reports/*.html
+          retention-days: 14
+
   # Chapter 6: combine and sign. Runs only for a push to main, and only after every gate
   # passed (tests + attack replay, Semgrep, both image builds and scans).
   publish:
-    needs: [test, sast, build]
+    needs: [test, sast, build, dast]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:

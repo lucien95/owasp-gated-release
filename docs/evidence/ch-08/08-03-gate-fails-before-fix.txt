@@ -1,0 +1,16 @@
+# 08-03 The DAST gate, run against the hardened app BEFORE the Chapter 8 fixes: it fails
+# Source: python3 scripts/dast_gate.py on the full-policy scan reports (run #4, 2026-12-27 ~13:08 ET).
+# The reports are kept in docs/evidence/ch-08/before-fix/.
+
+$ python3 scripts/dast_gate.py
+vulnerable  must raise SQL Injection (F05) [40018]: found
+hardened    Medium [10106] HTTP Only Site: accepted (HTTP Only Site)
+hardened    Low    [100000] A Server Error response code was returned by the server: NOT ALLOWED
+hardened    Low    [40014] Cross Site Scripting Weakness (Persistent in JSON Response): NOT ALLOWED
+hardened    Low    [10021] X-Content-Type-Options Header Missing: NOT ALLOWED
+
+DAST gate FAILED:
+  hardened: Low A Server Error response code was returned by the server [100000]
+  hardened: Low Cross Site Scripting Weakness (Persistent in JSON Response) [40014]
+  hardened: Low X-Content-Type-Options Header Missing [10021]
+(exit code 1)

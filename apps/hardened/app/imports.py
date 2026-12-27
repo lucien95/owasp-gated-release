@@ -16,6 +16,7 @@ from app import audit
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Claim, User
+from app.validation import DbId, SafeText
 
 router = APIRouter(prefix="/claims", tags=["claims"])
 
@@ -23,9 +24,9 @@ MAX_ROWS = 500
 
 
 class ImportedClaim(BaseModel):
-    owner_id: int = Field(gt=0)
+    owner_id: DbId
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
-    description: str = Field(min_length=1, max_length=500)
+    description: SafeText = Field(min_length=1, max_length=500)  # Chapter 8: no NUL bytes
 
 
 class ImportRequest(BaseModel):

@@ -1,0 +1,4 @@
+# Alerts the hardened app is ALLOWED to raise in the Chapter 8 DAST gate (ADR-0011).
+# Tab-separated: ZAP rule id, reason. Anything Low or above that is not listed fails the gate.
+# Every line is a decision someone can disagree with: that is the point of writing it down.
+10106	HTTP Only Site: the lab cluster serves plain HTTP on localhost; TLS is out of scope (ADR-0003). A real deployment terminates TLS in front of the API.

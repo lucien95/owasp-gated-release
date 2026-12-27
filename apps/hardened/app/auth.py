@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.db import get_db
 from app.models import User
 from app.security import verify_password
 from app.settings import TOKEN_LIFETIME_MINUTES, jwt_secret
+from app.validation import SafeText
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -21,8 +22,9 @@ SECRET_KEY = jwt_secret()
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    # Chapter 8: NUL bytes refused (422), not passed to the database (was a 500).
+    username: SafeText = Field(min_length=1, max_length=100)
+    password: SafeText = Field(min_length=1, max_length=200)
 
 
 def create_token(user: User) -> str:

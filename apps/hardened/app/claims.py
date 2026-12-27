@@ -1,8 +1,9 @@
 """Claims: submit, list, view, approve and pay. HARDENED: fixes F05, F06, F08 and F09 (see Chapter 5)."""
 
 from decimal import Decimal
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,13 +12,14 @@ from app import audit
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Claim, User
+from app.validation import ClaimIdPath, SafeText
 
 router = APIRouter(prefix="/claims", tags=["claims"])
 
 
 class ClaimRequest(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
-    description: str = Field(min_length=1, max_length=500)
+    description: SafeText = Field(min_length=1, max_length=500)  # Chapter 8: no NUL bytes
 
 
 def to_dict(claim: Claim) -> dict:
@@ -55,7 +57,7 @@ def submit_claim(
 
 @router.get("")
 def list_my_claims(
-    status: str | None = None,
+    status: Annotated[SafeText | None, Query(max_length=20)] = None,  # Chapter 8: no NUL bytes
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
@@ -69,7 +71,7 @@ def list_my_claims(
 
 @router.get("/{claim_id}")
 def view_claim(
-    claim_id: int,
+    claim_id: ClaimIdPath,  # Chapter 8: within the database INTEGER range, else 422
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -83,7 +85,7 @@ def view_claim(
 
 @router.post("/{claim_id}/approve")
 def approve_claim(
-    claim_id: int,
+    claim_id: ClaimIdPath,  # Chapter 8: within the database INTEGER range, else 422
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -108,7 +110,7 @@ def approve_claim(
 
 @router.post("/{claim_id}/pay")
 def pay_claim(
-    claim_id: int,
+    claim_id: ClaimIdPath,  # Chapter 8: within the database INTEGER range, else 422
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:

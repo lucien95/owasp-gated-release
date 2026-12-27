@@ -11,7 +11,7 @@ ARGOCD_INSTALL_SHA256 := d66136c93d0bb5af563e5dc784dfdf1276e13a2e2dbcd559454c84e
 ARGOCD_DIR := infrastructure/k8s/argocd/install
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno argocd release secrets hardened
+.PHONY: help up down status kyverno argocd release secrets hardened dast
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -75,3 +75,19 @@ hardened: ## Create the hardened app's generated secrets and seed it; Argo CD de
 	$(KUBECTL) rollout status deployment/db -n claims-hardened --timeout=180s
 	$(KUBECTL) rollout status deployment/claims-api -n claims-hardened --timeout=180s
 	$(KUBECTL) exec -n claims-hardened deploy/claims-api -- python -m app.seed
+
+dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
+	@# The port-forward is restarted in a loop: kubectl port-forward exits after some
+	@# upstream errors, which happened mid-scan on the vulnerable app (run #2).
+	@for app in vulnerable hardened; do \
+		if [ $$app = vulnerable ]; then port=18001; else port=18002; fi; \
+		echo "=== $$app: reseed, port-forward :$$port, scan"; \
+		$(KUBECTL) -n claims-$$app exec deploy/claims-api -- python -m app.seed >/dev/null; \
+		( while true; do $(KUBECTL) -n claims-$$app port-forward svc/claims-api $$port:8000 >/dev/null 2>&1; sleep 1; done ) & pf=$$!; \
+		sleep 3; \
+		./scripts/dast.sh $$app http://127.0.0.1:$$port http://host.docker.internal:$$port || { kill $$pf; pkill -f "port-forward svc/claims-api $$port:8000"; exit 1; }; \
+		kill $$pf; pkill -f "port-forward svc/claims-api $$port:8000" || true; \
+		$(KUBECTL) -n claims-$$app exec deploy/claims-api -- python -m app.seed >/dev/null; \
+	done
+	python3 scripts/dast_report.py vulnerable hardened
+	python3 scripts/dast_gate.py
