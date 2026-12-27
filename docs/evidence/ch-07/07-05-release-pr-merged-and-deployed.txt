@@ -1,0 +1,28 @@
+# 07-05 End to end: CI signs, CI proposes, a person merges, Argo CD deploys, Kyverno verifies
+# Source: GitHub (hardened-ci run #7 on commit 8c30564, PR #1) and Lucien's terminal, 2026-12-26 22:37-23:15 ET.
+
+# hardened-ci run #7: test, sast, build (amd64), build (arm64), publish: green.
+# publish signed: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:91c847c5194b5e8e74862951f58f357e272da1b59024c54b01bc31c281e95cd1
+
+# propose-release, first attempt: branch pushed, pull request refused.
+Switched to a new branch 'release/sha-8c30564b1eb0'
+[release/sha-8c30564b1eb0 0df30fd] release: claims-api built and signed from 8c30564b1eb0
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+ * [new branch]      release/sha-8c30564b1eb0 -> release/sha-8c30564b1eb0
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+# Fix: repo Settings -> Actions -> General -> "Allow GitHub Actions to create and approve
+# pull requests" (off by default). The half-made branch was deleted, then the failed job re-run.
+
+# propose-release, re-run: PR #1 "release: claims-api built and signed from 8c30564b1eb0",
+# opened by github-actions[bot]. Files changed: 1 line in infrastructure/k8s/hardened/20-api.yaml
+#   - image: ...claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+#   + image: ...claims-api@sha256:91c847c5194b5e8e74862951f58f357e272da1b59024c54b01bc31c281e95cd1
+# (screenshot: 07-04-release-pr-one-line.png)
+# GitHub held the PR's workflow runs (platform-ci, secrets) as "Action required" because a
+# bot opened the PR; Lucien approved them, then merged PR #1.
+
+# About 3 minutes after the merge:
+$ kubectl get pod -n claims-hardened -l app=claims-api -o jsonpath='{.items[0].spec.containers[0].image}{"\n"}'
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:91c847c5194b5e8e74862951f58f357e272da1b59024c54b01bc31c281e95cd1
+# The pod could only start because Kyverno verified the new image's signature
+# (verify-hardened-image-signature, failurePolicy: Fail).
