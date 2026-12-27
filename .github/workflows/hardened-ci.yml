@@ -2,8 +2,9 @@
 # app-ci passes only if every planted flaw is still DETECTED in the vulnerable app;
 # hardened-ci passes only if the hardened app is CLEAN, and if every Chapter 1 attack,
 # replayed as a test, fails against the hardened app and still succeeds against the
-# vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, the exact image that
-# passed every gate is pushed to GHCR and signed keylessly (ADR-0009). Nothing else is signed.
+# vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, the exact images that
+# passed every gate (one per CPU architecture) are pushed to GHCR as one multi-arch image
+# and signed keylessly (ADR-0009). Nothing else is signed.
 name: hardened-ci
 
 on:
@@ -126,32 +127,47 @@ jobs:
           sarif_file: semgrep-hardened.sarif
           category: semgrep-hardened
 
+  # One native build per CPU architecture: Intel (GitHub's standard runner) and ARM
+  # (Apple Silicon laptops, including the lab's kind cluster). Each image is scanned on
+  # its own machine; nothing is emulated.
   build:
     needs: test
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            trivy_asset: Linux-64bit
+            trivy_sha256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            trivy_asset: Linux-ARM64
+            trivy_sha256: "ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3"
+    runs-on: ${{ matrix.runner }}
     env:
       TRIVY_VERSION: "0.76.2"
-      TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+      LOCAL_IMAGE: claims-api:hardened-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
 
       # The source label links the GHCR package to this repo (Chapter 6).
       - name: Build the container image
         run: |
-          docker build -t claims-api:hardened \
+          docker build -t "$LOCAL_IMAGE" \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             apps/hardened
+          docker image inspect "$LOCAL_IMAGE" --format 'Built for {{.Os}}/{{.Architecture}}'
 
       - name: Check the image runs as a non-root user
         run: |
-          user="$(docker image inspect claims-api:hardened --format '{{.Config.User}}')"
+          user="$(docker image inspect "$LOCAL_IMAGE" --format '{{.Config.User}}')"
           echo "Image user: ${user:-<empty: root>}"
           test -n "$user" && test "$user" != "0" && test "$user" != "root"
 
       - name: Install Trivy (pinned, checksum-verified)
         run: |
-          curl -sSfL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum --check
+          curl -sSfL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_${{ matrix.trivy_asset }}.tar.gz"
+          echo "${{ matrix.trivy_sha256 }}  trivy.tgz" | sha256sum --check
           tar -xzf trivy.tgz -C "$RUNNER_TEMP" trivy
 
       # Gate: no dependency in requirements.txt may have a known vulnerability that
@@ -165,37 +181,37 @@ jobs:
 
       # Reported, not gated: most of these come from the Debian base image (Chapter 3).
       - name: Scan the built image (report only)
-        run: $RUNNER_TEMP/trivy image claims-api:hardened --scanners vuln --format table
+        run: $RUNNER_TEMP/trivy image "$LOCAL_IMAGE" --scanners vuln --format table
 
       - name: Generate the SBOM (CycloneDX)
-        run: $RUNNER_TEMP/trivy image claims-api:hardened --format cyclonedx --output sbom-hardened.cdx.json
+        run: $RUNNER_TEMP/trivy image "$LOCAL_IMAGE" --format cyclonedx --output sbom-hardened-${{ matrix.arch }}.cdx.json
 
       - name: Keep the SBOM
         uses: actions/upload-artifact@v7
         with:
-          name: hardened-sbom
-          path: sbom-hardened.cdx.json
+          name: hardened-sbom-${{ matrix.arch }}
+          path: sbom-hardened-${{ matrix.arch }}.cdx.json
 
       # Hand the scanned image to the publish job, so the image that is signed is the image
       # that was scanned (a rebuild could differ). Its image ID is checked again there.
       - name: Save the scanned image for the publish job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          docker image inspect claims-api:hardened --format '{{.Id}}' > image-id.txt
-          docker save claims-api:hardened -o claims-api-hardened.tar
+          docker image inspect "$LOCAL_IMAGE" --format '{{.Id}}' > image-id-${{ matrix.arch }}.txt
+          docker save "$LOCAL_IMAGE" -o claims-api-hardened-${{ matrix.arch }}.tar
 
       - name: Keep the scanned image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
         with:
-          name: hardened-image
+          name: hardened-image-${{ matrix.arch }}
           path: |
-            claims-api-hardened.tar
-            image-id.txt
+            claims-api-hardened-${{ matrix.arch }}.tar
+            image-id-${{ matrix.arch }}.txt
           retention-days: 1
 
   # Chapter 6: push and sign. Runs only for a push to main, and only after every gate
-  # passed (tests + attack replay, Semgrep, image build and scans).
+  # passed (tests + attack replay, Semgrep, both image builds and scans).
   publish:
     needs: [test, sast, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -212,36 +228,56 @@ jobs:
       SIGNER: https://github.com/${{ github.repository }}/.github/workflows/hardened-ci.yml@refs/heads/main
       ISSUER: https://token.actions.githubusercontent.com
     steps:
-      - name: Get the scanned image
+      - name: Get both scanned images
         uses: actions/download-artifact@v8
         with:
-          name: hardened-image
+          pattern: hardened-image-*
+          merge-multiple: true
 
-      - name: Load it and confirm it is the image that was scanned
+      - name: Load them and confirm each is the image that was scanned
         run: |
-          docker load -i claims-api-hardened.tar
-          scanned="$(cat image-id.txt)"
-          loaded="$(docker image inspect claims-api:hardened --format '{{.Id}}')"
-          echo "scanned: $scanned"
-          echo "loaded:  $loaded"
-          test "$scanned" = "$loaded"
+          for arch in amd64 arm64; do
+            docker load -i "claims-api-hardened-$arch.tar"
+            scanned="$(cat "image-id-$arch.txt")"
+            loaded="$(docker image inspect "claims-api:hardened-$arch" --format '{{.Id}}')"
+            echo "$arch  scanned: $scanned"
+            echo "$arch  loaded:  $loaded"
+            test "$scanned" = "$loaded"
+          done
 
       # GITHUB_TOKEN lives only for this run; no personal token is stored anywhere.
       - name: Log in to GHCR with this run's token
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Push it, tagged with the commit
+      # Each architecture is pushed under its own tag, then combined into one multi-arch
+      # image (an index). A machine pulling the index gets the image for its own CPU.
+      - name: Push both architectures, then one multi-arch image
         run: |
-          tag="$IMAGE:sha-${GITHUB_SHA::12}"
-          docker tag claims-api:hardened "$tag"
-          docker push "$tag"
-          # Sign the digest, never the tag: a tag can be moved to other content.
-          # Take the digest GHCR returned for THIS repository; the image can carry other
-          # RepoDigests (the first entry was a local claims-api@sha256 name, bug in run #3).
-          ref="$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGE}@sha256:" | head -n 1)"
-          test -n "$ref"
-          echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
-          echo "Pushed: $ref"
+          base="$IMAGE:sha-${GITHUB_SHA::12}"
+          refs=()
+          for arch in amd64 arm64; do
+            docker tag "claims-api:hardened-$arch" "$base-$arch"
+            docker push "$base-$arch"
+            # Take the digest GHCR returned for THIS repository (run #3 bug: never "item 0").
+            ref="$(docker image inspect "$base-$arch" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGE}@sha256:" | head -n 1)"
+            test -n "$ref"
+            echo "$arch: $ref"
+            refs+=("$ref")
+          done
+          docker buildx imagetools create -t "$base" "${refs[@]}"
+          digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest}}' | jq -r .digest)"
+          test -n "$digest" && test "$digest" != "null"
+          echo "IMAGE_REF=$IMAGE@$digest" >> "$GITHUB_ENV"
+          echo "Multi-arch image: $IMAGE@$digest"
+
+      # Refuse to sign an index that does not contain both CPU architectures.
+      - name: Check the multi-arch image has Intel and ARM
+        run: |
+          platforms="$(docker buildx imagetools inspect "$IMAGE_REF" --format '{{json .Manifest}}' \
+            | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"' | sort -u)"
+          echo "$platforms"
+          grep -qx "linux/amd64" <<< "$platforms"
+          grep -qx "linux/arm64" <<< "$platforms"
 
       - name: Install Cosign (pinned, checksum-verified)
         run: |
@@ -251,7 +287,7 @@ jobs:
 
       # Keyless: GitHub's OIDC token -> short-lived certificate from Fulcio -> signature,
       # recorded in the public Rekor log and stored in GHCR next to the image.
-      - name: Sign the image (keyless)
+      - name: Sign the multi-arch image (keyless)
         run: $RUNNER_TEMP/cosign sign --yes "$IMAGE_REF"
 
       # Same two values the Kyverno policy checks. If this fails, the cluster would refuse it too.
@@ -264,6 +300,7 @@ jobs:
             echo "### Signed image"
             echo ""
             echo "- Image: \`$IMAGE_REF\`"
+            echo "- Architectures: linux/amd64, linux/arm64"
             echo "- Signer: \`$SIGNER\`"
             echo "- Issuer: \`$ISSUER\`"
             echo "- Cosign v${COSIGN_VERSION}: verified"
