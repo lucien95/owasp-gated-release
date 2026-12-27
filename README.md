@@ -15,11 +15,11 @@ Most pipelines scan code. Far fewer can prove that what runs in the cluster is e
 
 An **expense-claims API**: employees submit claims, managers approve them, finance pays them. It was chosen because every OWASP Top 10:2025 category arises naturally from its features. Money gives attackers an obvious motive, and anyone can understand why approving your own claim is a problem ([ADR-0005](docs/adr/0005-expense-claims-api-as-the-workload.md)).
 
-## What it will demonstrate (planned)
+## What it demonstrates
 
-1. A vulnerable FastAPI service is pushed: every gate catches its planted OWASP Top 10:2025 flaws, and it never reaches the cluster.
-2. The hardened service is pushed: it passes, its evidence is signed, and Argo CD deploys it.
-3. The pipeline is attacked (a poisoned fork pull request, a hand-built image, an over-scoped token), mapped to the OWASP Top 10 CI/CD Security Risks. The cluster still refuses, because it trusts signed evidence rather than the pipeline's word.
+1. **The vulnerable service is caught and never released.** The gates detect 8 of its 11 planted OWASP Top 10:2025 flaws (the other 3 are logic and design flaws that only tests catch, [VULNERABILITIES.md](VULNERABILITIES.md)). It is never signed, so the release path cannot deploy it. It runs in the cluster only as a hand-deployed attack-lab fixture, through one reviewed policy exception, so later chapters can attack it live ([ADR-0010](docs/adr/0010-gitops-release-path-with-argo-cd.md)).
+2. **The hardened service is released through Git only.** It passes every gate, the pipeline signs it, and Argo CD deploys it from Git. The cluster refuses images the pipeline did not sign, and refuses direct changes to the app, even from an admin.
+3. **The pipeline itself is attacked** (planned, Chapter 9): a poisoned fork pull request, a hand-built image, an over-scoped token, mapped to the OWASP Top 10 CI/CD Security Risks. The cluster should still refuse, because it trusts signed evidence rather than the pipeline's word.
 
 ## Chapters
 

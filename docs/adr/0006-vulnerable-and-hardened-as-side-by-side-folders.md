@@ -30,4 +30,4 @@ Option B suits real products, where a vulnerable version should never exist. Her
 ## Consequences
 
 - Shared, harmless code (models, seed data) may later move to a common folder to limit duplication.
-- The vulnerable app is never signed and never deployable once admission control exists (Chapter 6).
+- The vulnerable app is never signed and never released through the GitOps path. *(Amended 2026-12-26 by [ADR-0010](0010-gitops-release-path-with-argo-cd.md): the original wording, "never deployable once admission control exists", was not what was built. The vulnerable app stays deployable as a hand-deployed attack-lab fixture through one reviewed policy exception, [ADR-0008](0008-kyverno-admission-policies.md), so later chapters can attack it live.)*

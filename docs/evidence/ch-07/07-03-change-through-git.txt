@@ -1,0 +1,17 @@
+# 07-03 The same change, through Git: applied by Argo CD with the policy on
+# Source: Lucien's terminal, 2026-12-26 ~22:28 ET.
+# Minutes earlier, `kubectl label deployment/claims-api ... bypass=test` was refused (07-02).
+# The label below was added to infrastructure/k8s/hardened/20-api.yaml and committed.
+
+$ git commit -m "ch-07: Argo CD release path, only-Argo-CD policy, label via Git; evidence 07-01..07-02"
+Detect hardcoded secrets.................................................Passed
+[main eee13cd] ch-07: Argo CD release path, only-Argo-CD policy, label via Git; evidence 07-01..07-02
+ 11 files changed, 395 insertions(+), 4 deletions(-)
+$ git push
+To https://github.com/lucien95/owasp-gated-release.git
+   0c8eb28..eee13cd  main -> main
+
+# (Argo CD polls Git every 3 minutes)
+$ kubectl get deployment claims-api -n claims-hardened --show-labels
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE    LABELS
+claims-api   1/1     1            1           5d6h   app.kubernetes.io/part-of=owasp-gated-release

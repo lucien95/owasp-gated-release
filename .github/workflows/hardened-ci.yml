@@ -5,6 +5,8 @@
 # vulnerable one (ADR-0007). Chapter 6 adds signing: on main only, each build job pushes the
 # image it scanned (one per CPU architecture); publish combines them into one multi-arch
 # image and signs it keylessly, after every gate passed (ADR-0009). Nothing else is signed.
+# Chapter 7 adds the release proposal: a pull request that points the hardened Deployment
+# at the new signed digest. A person merges it; Argo CD deploys it (ADR-0010).
 name: hardened-ci
 
 on:
@@ -232,6 +234,8 @@ jobs:
     needs: [test, sast, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      image_ref: ${{ steps.combine.outputs.image_ref }}
     permissions:
       contents: read
       packages: write   # push to ghcr.io/<this repo>
@@ -257,6 +261,7 @@ jobs:
       # Combine the two scanned images, by digest, into one multi-arch image (an index).
       # A machine pulling it gets the image for its own CPU.
       - name: Combine Intel and ARM into one multi-arch image
+        id: combine
         run: |
           amd64="$(cat digest-amd64.txt)"
           arm64="$(cat digest-arm64.txt)"
@@ -268,6 +273,7 @@ jobs:
           digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest}}' | jq -r .digest)"
           test -n "$digest" && test "$digest" != "null"
           echo "IMAGE_REF=$IMAGE@$digest" >> "$GITHUB_ENV"
+          echo "image_ref=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
           echo "Multi-arch image: $IMAGE@$digest"
 
       # Refuse to sign an index that does not contain both CPU architectures.
@@ -305,3 +311,50 @@ jobs:
             echo "- Issuer: \`$ISSUER\`"
             echo "- Cosign v${COSIGN_VERSION}: verified"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Chapter 7 (ADR-0010): propose the release, do not perform it. Opens a pull request
+  # that changes one line: the image digest the hardened Deployment runs. A person
+  # reviews and merges it; Argo CD then deploys it. This job never touches the cluster.
+  propose-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the release/* branch (limit: also allows main; see ADR-0010)
+      pull-requests: write   # open the pull request
+    env:
+      IMAGE_REF: ${{ needs.publish.outputs.image_ref }}
+      MANIFEST: infrastructure/k8s/hardened/20-api.yaml
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Point the hardened Deployment at the new signed digest
+        run: |
+          case "$IMAGE_REF" in "ghcr.io/${{ github.repository }}/claims-api@sha256:"*) ;; *) echo "unexpected ref: $IMAGE_REF"; exit 1;; esac
+          sed -i -E "s#^([[:space:]]+image: )ghcr\.io/${{ github.repository }}/claims-api@sha256:[0-9a-f]{64}#\1${IMAGE_REF}#" "$MANIFEST"
+          if git diff --quiet -- "$MANIFEST"; then
+            echo "The Deployment already runs this digest: nothing to release."
+            echo "NOTHING=1" >> "$GITHUB_ENV"
+          fi
+          git diff -- "$MANIFEST"
+
+      - name: Open the release pull request
+        if: env.NOTHING != '1'
+        run: |
+          short="${GITHUB_SHA::12}"
+          branch="release/sha-$short"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "release: claims-api built and signed from $short"
+          git push origin "$branch"
+          {
+            echo "Changes one line: the hardened Deployment runs \`$IMAGE_REF\`."
+            echo ""
+            echo "Signed by \`hardened-ci.yml@refs/heads/main\` in run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}, after every gate passed."
+            echo ""
+            echo "Merging this pull request is the release decision. Argo CD deploys it within about 3 minutes (ADR-0010)."
+          } > pr-body.md
+          gh pr create --base main --head "$branch" \
+            --title "release: claims-api built and signed from $short" \
+            --body-file pr-body.md
