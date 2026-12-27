@@ -1,32 +1,16 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.1",
-	"@generated": "Sun, 27 Dec 2026 18:08:06",
-	"created": "2026-12-27T18:08:06.694200791Z",
+	"@generated": "Sun, 27 Dec 2026 18:52:04",
+	"created": "2026-12-27T18:52:04.339624304Z",
 	"insights":[
-		{
-			"level": "Medium",
-			"reason": "Exceeded High",
-			"site": "",
-			"key": "insight.network.failure",
-			"description": "Percentage of network failures",
-			"statistic": "51"
-		},
 		{
 			"level": "Medium",
 			"reason": "Exceeded High",
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.code.4xx",
 			"description": "Percentage of responses with status code 4xx",
-			"statistic": "64"
-		},
-		{
-			"level": "Low",
-			"reason": "Warning",
-			"site": "",
-			"key": "insight.log.warn",
-			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "96"
+			"statistic": "65"
 		},
 		{
 			"level": "Info",
@@ -34,7 +18,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.code.2xx",
 			"description": "Percentage of responses with status code 2xx",
-			"statistic": "33"
+			"statistic": "31"
 		},
 		{
 			"level": "Info",
@@ -42,7 +26,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.code.5xx",
 			"description": "Percentage of responses with status code 5xx",
-			"statistic": "2"
+			"statistic": "3"
 		},
 		{
 			"level": "Info",
@@ -58,7 +42,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.endpoint.ctype.text/plain",
 			"description": "Percentage of endpoints with content type text/plain",
-			"statistic": "2"
+			"statistic": "1"
 		},
 		{
 			"level": "Info",
@@ -66,7 +50,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "76"
+			"statistic": "65"
 		},
 		{
 			"level": "Info",
@@ -74,7 +58,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "23"
+			"statistic": "34"
 		},
 		{
 			"level": "Info",
@@ -82,7 +66,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "117"
+			"statistic": "147"
 		},
 		{
 			"level": "Info",
@@ -90,7 +74,7 @@
 			"site": "http://host.docker.internal:18001",
 			"key": "insight.response.slow",
 			"description": "Percentage of slow responses",
-			"statistic": "1"
+			"statistic": "3"
 		},
 		{
 			"level": "Info",
@@ -165,7 +149,7 @@
 					"desc": "<p>The site is only served under HTTP and not HTTPS.</p>",
 					"instances":[ 
 						{
-							"id": "449",
+							"id": "927",
 							"uri": "http://host.docker.internal:18001/auth/login",
 							"nodeName": "https:\/\/host.docker.internal:18001\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -182,7 +166,7 @@
 					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Protection_Cheat_Sheet.html</p><p>https://letsencrypt.org/</p>",
 					"cweid": "311",
 					"wascid": "4",
-					"sourceid": "625"
+					"sourceid": "1307"
 				},
 				{
 					"pluginid": "100000",
@@ -205,9 +189,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "8",
-							"uri": "http://host.docker.internal:18001/claims/1048623227628324131",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/1048623227628324131",
+							"id": "7",
+							"uri": "http://host.docker.internal:18001/claims/5437201045759348254",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/5437201045759348254",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -215,7 +199,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "244",
+							"id": "243",
 							"uri": "http://host.docker.internal:18001/auth/login",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -225,7 +209,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "498",
+							"id": "926",
 							"uri": "http://host.docker.internal:18001/claims",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims ()({amount,description})",
 							"method": "POST",
@@ -285,7 +269,7 @@
 					"desc": "<p>The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.</p>",
 					"instances":[ 
 						{
-							"id": "143",
+							"id": "141",
 							"uri": "http://host.docker.internal:18001/auth/me",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me",
 							"method": "GET",
@@ -305,7 +289,7 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "141",
+							"id": "139",
 							"uri": "http://host.docker.internal:18001/health",
 							"nodeName": "http:\/\/host.docker.internal:18001\/health",
 							"method": "GET",
@@ -315,7 +299,7 @@
 							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
 						},
 						{
-							"id": "1",
+							"id": "143",
 							"uri": "http://host.docker.internal:18001/openapi.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json",
 							"method": "GET",
@@ -355,7 +339,7 @@
 					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
 					"instances":[ 
 						{
-							"id": "10",
+							"id": "9",
 							"uri": "http://host.docker.internal:18001",
 							"nodeName": "http:\/\/host.docker.internal:18001",
 							"method": "GET",
@@ -365,7 +349,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "544",
+							"id": "558",
+							"uri": "http://host.docker.internal:18001?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001 (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "910",
+							"uri": "http://host.docker.internal:18001/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1032",
 							"uri": "http://host.docker.internal:18001/.DS_Store",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.DS_Store",
 							"method": "GET",
@@ -375,7 +379,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "573",
+							"id": "1061",
 							"uri": "http://host.docker.internal:18001/._darcs",
 							"nodeName": "http:\/\/host.docker.internal:18001\/._darcs",
 							"method": "GET",
@@ -385,7 +389,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "572",
+							"id": "1060",
 							"uri": "http://host.docker.internal:18001/.bzr",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.bzr",
 							"method": "GET",
@@ -395,7 +399,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "514",
+							"id": "1002",
 							"uri": "http://host.docker.internal:18001/.env",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.env",
 							"method": "GET",
@@ -405,7 +409,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "529",
+							"id": "1017",
 							"uri": "http://host.docker.internal:18001/.git/config",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.git\/config",
 							"method": "GET",
@@ -415,7 +419,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "571",
+							"id": "1059",
 							"uri": "http://host.docker.internal:18001/.hg",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.hg",
 							"method": "GET",
@@ -425,7 +429,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "508",
+							"id": "995",
 							"uri": "http://host.docker.internal:18001/.htaccess",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.htaccess",
 							"method": "GET",
@@ -435,7 +439,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "526",
+							"id": "1014",
 							"uri": "http://host.docker.internal:18001/.idea/WebServers.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.idea\/WebServers.xml",
 							"method": "GET",
@@ -445,7 +449,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "545",
+							"id": "1033",
 							"uri": "http://host.docker.internal:18001/.php_cs.cache",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.php_cs.cache",
 							"method": "GET",
@@ -455,7 +459,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "556",
+							"id": "1044",
 							"uri": "http://host.docker.internal:18001/.ssh/id_dsa",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.ssh\/id_dsa",
 							"method": "GET",
@@ -465,7 +469,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "555",
+							"id": "1043",
 							"uri": "http://host.docker.internal:18001/.ssh/id_rsa",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.ssh\/id_rsa",
 							"method": "GET",
@@ -475,7 +479,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "530",
+							"id": "1018",
 							"uri": "http://host.docker.internal:18001/.svn/entries",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.svn\/entries",
 							"method": "GET",
@@ -485,7 +489,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "531",
+							"id": "1019",
 							"uri": "http://host.docker.internal:18001/.svn/wc.db",
 							"nodeName": "http:\/\/host.docker.internal:18001\/.svn\/wc.db",
 							"method": "GET",
@@ -495,9 +499,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "522",
-							"uri": "http://host.docker.internal:18001/.zap3540205797469973879",
-							"nodeName": "http:\/\/host.docker.internal:18001\/.zap3540205797469973879",
+							"id": "1010",
+							"uri": "http://host.docker.internal:18001/.zap7208624383090962384",
+							"nodeName": "http:\/\/host.docker.internal:18001\/.zap7208624383090962384",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -505,9 +509,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "6",
-							"uri": "http://host.docker.internal:18001/3697219871633329892",
-							"nodeName": "http:\/\/host.docker.internal:18001\/3697219871633329892",
+							"id": "5",
+							"uri": "http://host.docker.internal:18001/1687463177905543101",
+							"nodeName": "http:\/\/host.docker.internal:18001\/1687463177905543101",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -515,7 +519,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "574",
+							"id": "1062",
 							"uri": "http://host.docker.internal:18001/BitKeeper",
 							"nodeName": "http:\/\/host.docker.internal:18001\/BitKeeper",
 							"method": "GET",
@@ -525,7 +529,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "559",
+							"id": "1047",
 							"uri": "http://host.docker.internal:18001/CHANGELOG.txt",
 							"nodeName": "http:\/\/host.docker.internal:18001\/CHANGELOG.txt",
 							"method": "GET",
@@ -535,7 +539,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "532",
+							"id": "1020",
 							"uri": "http://host.docker.internal:18001/CVS/root",
 							"nodeName": "http:\/\/host.docker.internal:18001\/CVS\/root",
 							"method": "GET",
@@ -545,7 +549,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "546",
+							"id": "1034",
 							"uri": "http://host.docker.internal:18001/DEADJOE",
 							"nodeName": "http:\/\/host.docker.internal:18001\/DEADJOE",
 							"method": "GET",
@@ -555,7 +559,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "541",
+							"id": "1029",
 							"uri": "http://host.docker.internal:18001/FileZilla.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/FileZilla.xml",
 							"method": "GET",
@@ -585,7 +589,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "538",
+							"id": "1026",
 							"uri": "http://host.docker.internal:18001/WS_FTP.INI",
 							"nodeName": "http:\/\/host.docker.internal:18001\/WS_FTP.INI",
 							"method": "GET",
@@ -595,7 +599,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "536",
+							"id": "1024",
 							"uri": "http://host.docker.internal:18001/WS_FTP.ini",
 							"nodeName": "http:\/\/host.docker.internal:18001\/WS_FTP.ini",
 							"method": "GET",
@@ -605,7 +609,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "543",
+							"id": "1031",
 							"uri": "http://host.docker.internal:18001/WinSCP.ini",
 							"nodeName": "http:\/\/host.docker.internal:18001\/WinSCP.ini",
 							"method": "GET",
@@ -615,7 +619,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "570",
+							"id": "1058",
 							"uri": "http://host.docker.internal:18001/_framework/blazor.boot.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/_framework\/blazor.boot.json",
 							"method": "GET",
@@ -625,7 +629,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "569",
+							"id": "1057",
 							"uri": "http://host.docker.internal:18001/_wpeprivate/config.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/_wpeprivate\/config.json",
 							"method": "GET",
@@ -635,7 +639,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "557",
+							"id": "1045",
 							"uri": "http://host.docker.internal:18001/adminer.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/adminer.php",
 							"method": "GET",
@@ -645,7 +649,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "748",
+							"id": "1235",
 							"uri": "http://host.docker.internal:18001/api-docs",
 							"nodeName": "http:\/\/host.docker.internal:18001\/api-docs ()({username,password})",
 							"method": "GET",
@@ -655,7 +659,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "548",
+							"id": "1036",
 							"uri": "http://host.docker.internal:18001/app/etc/local.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/app\/etc\/local.xml",
 							"method": "GET",
@@ -665,7 +669,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "11",
+							"id": "10",
 							"uri": "http://host.docker.internal:18001/auth",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth",
 							"method": "GET",
@@ -675,7 +679,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "515",
+							"id": "559",
+							"uri": "http://host.docker.internal:18001/auth?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "911",
+							"uri": "http://host.docker.internal:18001/auth/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1004",
 							"uri": "http://host.docker.internal:18001/auth/.env",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/.env",
 							"method": "GET",
@@ -685,7 +709,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "507",
+							"id": "997",
 							"uri": "http://host.docker.internal:18001/auth/.htaccess",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/.htaccess",
 							"method": "GET",
@@ -695,9 +719,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "7",
-							"uri": "http://host.docker.internal:18001/auth/1957654824892247048",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/1957654824892247048",
+							"id": "6",
+							"uri": "http://host.docker.internal:18001/auth/7482707405313690259",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/7482707405313690259",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -705,7 +729,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "521",
+							"id": "1007",
 							"uri": "http://host.docker.internal:18001/auth/actuator/health",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/actuator\/health",
 							"method": "GET",
@@ -715,7 +739,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "756",
+							"id": "1244",
 							"uri": "http://host.docker.internal:18001/auth/login",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login ()({username,password})",
 							"method": "GET",
@@ -725,7 +749,17 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "503",
+							"id": "572",
+							"uri": "http://host.docker.internal:18001/auth/login?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login (class.module.classLoader.DefaultAssertio...)({username,password})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "991",
 							"uri": "http://host.docker.internal:18001/auth/trace.axd",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/trace.axd",
 							"method": "GET",
@@ -735,7 +769,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "517",
+							"id": "1005",
 							"uri": "http://host.docker.internal:18001/claims/.env",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/.env",
 							"method": "GET",
@@ -745,7 +779,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "511",
+							"id": "999",
 							"uri": "http://host.docker.internal:18001/claims/.htaccess",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/.htaccess",
 							"method": "GET",
@@ -755,7 +789,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3",
+							"id": "2",
 							"uri": "http://host.docker.internal:18001/claims/10",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10",
 							"method": "GET",
@@ -765,7 +799,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "516",
+							"id": "1001",
 							"uri": "http://host.docker.internal:18001/claims/10/.env",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/.env",
 							"method": "GET",
@@ -775,7 +809,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "510",
+							"id": "998",
 							"uri": "http://host.docker.internal:18001/claims/10/.htaccess",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/.htaccess",
 							"method": "GET",
@@ -785,9 +819,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "9",
-							"uri": "http://host.docker.internal:18001/claims/10/8718738651138746658",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/8718738651138746658",
+							"id": "8",
+							"uri": "http://host.docker.internal:18001/claims/10/9151065086679515476",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/9151065086679515476",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -795,7 +829,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "500",
+							"id": "555",
+							"uri": "http://host.docker.internal:18001/claims/10/approve?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "554",
+							"uri": "http://host.docker.internal:18001/claims/10/pay?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay (class.module.classLoader.DefaultAssertio...)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "988",
 							"uri": "http://host.docker.internal:18001/claims/10/trace.axd",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/trace.axd",
 							"method": "GET",
@@ -805,7 +859,17 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "506",
+							"id": "556",
+							"uri": "http://host.docker.internal:18001/claims/import?class.module.classLoader.DefaultAssertionStatus=nonsense",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import (class.module.classLoader.DefaultAssertio...)({data})",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "992",
 							"uri": "http://host.docker.internal:18001/claims/trace.axd",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/trace.axd",
 							"method": "GET",
@@ -815,7 +879,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "561",
+							"id": "1049",
 							"uri": "http://host.docker.internal:18001/composer.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/composer.json",
 							"method": "GET",
@@ -825,7 +889,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "562",
+							"id": "1050",
 							"uri": "http://host.docker.internal:18001/composer.lock",
 							"nodeName": "http:\/\/host.docker.internal:18001\/composer.lock",
 							"method": "GET",
@@ -835,7 +899,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "528",
+							"id": "1016",
 							"uri": "http://host.docker.internal:18001/config/database.yml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/config\/database.yml",
 							"method": "GET",
@@ -845,7 +909,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "527",
+							"id": "1015",
 							"uri": "http://host.docker.internal:18001/config/databases.yml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/config\/databases.yml",
 							"method": "GET",
@@ -855,7 +919,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "534",
+							"id": "1022",
 							"uri": "http://host.docker.internal:18001/core",
 							"nodeName": "http:\/\/host.docker.internal:18001\/core",
 							"method": "GET",
@@ -865,7 +929,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "499",
+							"id": "985",
 							"uri": "http://host.docker.internal:18001/elmah.axd",
 							"nodeName": "http:\/\/host.docker.internal:18001\/elmah.axd",
 							"method": "GET",
@@ -875,7 +939,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "539",
+							"id": "1027",
 							"uri": "http://host.docker.internal:18001/filezilla.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/filezilla.xml",
 							"method": "GET",
@@ -885,7 +949,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "567",
+							"id": "1055",
 							"uri": "http://host.docker.internal:18001/i.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/i.php",
 							"method": "GET",
@@ -895,7 +959,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "554",
+							"id": "1042",
 							"uri": "http://host.docker.internal:18001/id_dsa",
 							"nodeName": "http:\/\/host.docker.internal:18001\/id_dsa",
 							"method": "GET",
@@ -905,7 +969,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "553",
+							"id": "1041",
 							"uri": "http://host.docker.internal:18001/id_rsa",
 							"nodeName": "http:\/\/host.docker.internal:18001\/id_rsa",
 							"method": "GET",
@@ -915,7 +979,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "566",
+							"id": "1054",
 							"uri": "http://host.docker.internal:18001/info.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/info.php",
 							"method": "GET",
@@ -925,7 +989,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "552",
+							"id": "1040",
 							"uri": "http://host.docker.internal:18001/key.pem",
 							"nodeName": "http:\/\/host.docker.internal:18001\/key.pem",
 							"method": "GET",
@@ -935,7 +999,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "525",
+							"id": "1013",
 							"uri": "http://host.docker.internal:18001/lfm.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/lfm.php",
 							"method": "GET",
@@ -945,7 +1009,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "551",
+							"id": "1039",
 							"uri": "http://host.docker.internal:18001/myserver.key",
 							"nodeName": "http:\/\/host.docker.internal:18001\/myserver.key",
 							"method": "GET",
@@ -955,7 +1019,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "753",
+							"id": "1240",
 							"uri": "http://host.docker.internal:18001/openapi.yaml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.yaml ()({username,password})",
 							"method": "GET",
@@ -965,7 +1029,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "565",
+							"id": "1053",
 							"uri": "http://host.docker.internal:18001/phpinfo.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/phpinfo.php",
 							"method": "GET",
@@ -975,7 +1039,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "550",
+							"id": "1038",
 							"uri": "http://host.docker.internal:18001/privatekey.key",
 							"nodeName": "http:\/\/host.docker.internal:18001\/privatekey.key",
 							"method": "GET",
@@ -985,7 +1049,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "564",
+							"id": "1052",
 							"uri": "http://host.docker.internal:18001/server-info",
 							"nodeName": "http:\/\/host.docker.internal:18001\/server-info",
 							"method": "GET",
@@ -995,7 +1059,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "533",
+							"id": "1021",
 							"uri": "http://host.docker.internal:18001/server-status",
 							"nodeName": "http:\/\/host.docker.internal:18001\/server-status",
 							"method": "GET",
@@ -1005,7 +1069,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "549",
+							"id": "1037",
 							"uri": "http://host.docker.internal:18001/server.key",
 							"nodeName": "http:\/\/host.docker.internal:18001\/server.key",
 							"method": "GET",
@@ -1015,7 +1079,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "535",
+							"id": "1023",
 							"uri": "http://host.docker.internal:18001/sftp-config.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/sftp-config.json",
 							"method": "GET",
@@ -1025,7 +1089,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "540",
+							"id": "1028",
 							"uri": "http://host.docker.internal:18001/sitemanager.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/sitemanager.xml",
 							"method": "GET",
@@ -1035,7 +1099,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "560",
+							"id": "1048",
 							"uri": "http://host.docker.internal:18001/sites/default/files/.ht.sqlite",
 							"nodeName": "http:\/\/host.docker.internal:18001\/sites\/default\/files\/.ht.sqlite",
 							"method": "GET",
@@ -1045,7 +1109,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "547",
+							"id": "1035",
 							"uri": "http://host.docker.internal:18001/sites/default/private/files/backup_migrate/scheduled/test.txt",
 							"nodeName": "http:\/\/host.docker.internal:18001\/sites\/default\/private\/files\/backup_migrate\/scheduled\/test.txt",
 							"method": "GET",
@@ -1055,7 +1119,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "749",
+							"id": "1237",
 							"uri": "http://host.docker.internal:18001/swagger",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger ()({username,password})",
 							"method": "GET",
@@ -1065,7 +1129,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "744",
+							"id": "1232",
 							"uri": "http://host.docker.internal:18001/swagger-ui/",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger-ui\/ ()({username,password})",
 							"method": "GET",
@@ -1075,7 +1139,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "752",
+							"id": "1239",
 							"uri": "http://host.docker.internal:18001/swagger-ui/index.html",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger-ui\/index.html ()({username,password})",
 							"method": "GET",
@@ -1085,7 +1149,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "746",
+							"id": "1234",
 							"uri": "http://host.docker.internal:18001/swagger.json",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger.json ()({username,password})",
 							"method": "GET",
@@ -1095,7 +1159,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "754",
+							"id": "1241",
 							"uri": "http://host.docker.internal:18001/swagger.yaml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger.yaml ()({username,password})",
 							"method": "GET",
@@ -1105,7 +1169,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "755",
+							"id": "1243",
 							"uri": "http://host.docker.internal:18001/swagger/ui/index.html",
 							"nodeName": "http:\/\/host.docker.internal:18001\/swagger\/ui\/index.html ()({username,password})",
 							"method": "GET",
@@ -1115,7 +1179,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "568",
+							"id": "1056",
 							"uri": "http://host.docker.internal:18001/test.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/test.php",
 							"method": "GET",
@@ -1125,7 +1189,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "504",
+							"id": "987",
 							"uri": "http://host.docker.internal:18001/trace.axd",
 							"nodeName": "http:\/\/host.docker.internal:18001\/trace.axd",
 							"method": "GET",
@@ -1135,7 +1199,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "751",
+							"id": "1238",
 							"uri": "http://host.docker.internal:18001/v2/api-docs",
 							"nodeName": "http:\/\/host.docker.internal:18001\/v2\/api-docs ()({username,password})",
 							"method": "GET",
@@ -1145,7 +1209,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "745",
+							"id": "1233",
 							"uri": "http://host.docker.internal:18001/v3/api-docs",
 							"nodeName": "http:\/\/host.docker.internal:18001\/v3\/api-docs ()({username,password})",
 							"method": "GET",
@@ -1155,7 +1219,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "558",
+							"id": "1046",
 							"uri": "http://host.docker.internal:18001/vb_test.php",
 							"nodeName": "http:\/\/host.docker.internal:18001\/vb_test.php",
 							"method": "GET",
@@ -1165,7 +1229,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "563",
+							"id": "1051",
 							"uri": "http://host.docker.internal:18001/vim_settings.xml",
 							"nodeName": "http:\/\/host.docker.internal:18001\/vim_settings.xml",
 							"method": "GET",
@@ -1175,7 +1239,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "542",
+							"id": "1030",
 							"uri": "http://host.docker.internal:18001/winscp.ini",
 							"nodeName": "http:\/\/host.docker.internal:18001\/winscp.ini",
 							"method": "GET",
@@ -1185,7 +1249,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "537",
+							"id": "1025",
 							"uri": "http://host.docker.internal:18001/ws_ftp.ini",
 							"nodeName": "http:\/\/host.docker.internal:18001\/ws_ftp.ini",
 							"method": "GET",
@@ -1195,9 +1259,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "519",
-							"uri": "http://host.docker.internal:18001/zap2933193854617230560",
-							"nodeName": "http:\/\/host.docker.internal:18001\/zap2933193854617230560",
+							"id": "1009",
+							"uri": "http://host.docker.internal:18001/zap4573561903811670306",
+							"nodeName": "http:\/\/host.docker.internal:18001\/zap4573561903811670306",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -1205,19 +1269,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "152",
-							"uri": "http://host.docker.internal:18001/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
-							"method": "POST",
-							"param": "",
-							"attack": "",
-							"evidence": "404",
-							"otherinfo": ""
-						},
-						{
-							"id": "160",
-							"uri": "http://host.docker.internal:18001/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"id": "561",
+							"uri": "http://host.docker.internal:18001",
+							"nodeName": "http:\/\/host.docker.internal:18001 ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1226,8 +1280,8 @@
 						},
 						{
 							"id": "151",
-							"uri": "http://host.docker.internal:18001/auth?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"uri": "http://host.docker.internal:18001/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1235,13 +1289,63 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "157",
-							"uri": "http://host.docker.internal:18001/auth?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"id": "156",
+							"uri": "http://host.docker.internal:18001/?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/ (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
 							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "560",
+							"uri": "http://host.docker.internal:18001/auth",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "159",
+							"uri": "http://host.docker.internal:18001/auth?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "162",
+							"uri": "http://host.docker.internal:18001/auth?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "574",
+							"uri": "http://host.docker.internal:18001/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login ()(------241a147d-5d8f-4dd8-a925-4363150686d9\r\nContent-Disposition: form-data; name=\"1\"\r\n\r\n{}\r\n------241a147d-5d8f-4dd8-a925-4363150686d9\r\nContent-Disposition: form-data; name=\"0\"\r\n\r\n[\"$1:a:a\"]\r\n------241a147d-5d8f-4dd8-a925-4363150686d9--\r\n)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "573",
+							"uri": "http://host.docker.internal:18001/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
 							"otherinfo": ""
 						},
 						{
@@ -1257,17 +1361,7 @@
 						{
 							"id": "147",
 							"uri": "http://host.docker.internal:18001/auth/login?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
-							"method": "POST",
-							"param": "",
-							"attack": "",
-							"evidence": "422",
-							"otherinfo": ""
-						},
-						{
-							"id": "154",
-							"uri": "http://host.docker.internal:18001/auth/login?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1276,8 +1370,28 @@
 						},
 						{
 							"id": "153",
-							"uri": "http://host.docker.internal:18001/auth/me?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"uri": "http://host.docker.internal:18001/auth/login?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "913",
+							"uri": "http://host.docker.internal:18001/auth/login/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login\/ ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "566",
+							"uri": "http://host.docker.internal:18001/auth/me",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1285,9 +1399,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "159",
+							"id": "157",
 							"uri": "http://host.docker.internal:18001/auth/me?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1295,7 +1409,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "15",
+							"id": "161",
+							"uri": "http://host.docker.internal:18001/auth/me?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/me (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "564",
+							"uri": "http://host.docker.internal:18001/claims",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
 							"uri": "http://host.docker.internal:18001/claims",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims ()({amount,description})",
 							"method": "POST",
@@ -1305,9 +1439,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "150",
+							"id": "148",
 							"uri": "http://host.docker.internal:18001/claims?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1315,9 +1449,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "167",
+							"id": "155",
 							"uri": "http://host.docker.internal:18001/claims?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1325,9 +1459,19 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "162",
-							"uri": "http://host.docker.internal:18001/claims/10?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"id": "571",
+							"uri": "http://host.docker.internal:18001/claims?status=",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims (status)(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "569",
+							"uri": "http://host.docker.internal:18001/claims/10",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10 ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1337,7 +1481,7 @@
 						{
 							"id": "164",
 							"uri": "http://host.docker.internal:18001/claims/10?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1345,7 +1489,17 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "4",
+							"id": "166",
+							"uri": "http://host.docker.internal:18001/claims/10?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10 (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
 							"uri": "http://host.docker.internal:18001/claims/10/approve",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve",
 							"method": "POST",
@@ -1355,9 +1509,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "156",
-							"uri": "http://host.docker.internal:18001/claims/10/approve?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"id": "562",
+							"uri": "http://host.docker.internal:18001/claims/10/approve",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1365,9 +1519,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "169",
+							"id": "149",
 							"uri": "http://host.docker.internal:18001/claims/10/approve?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1375,7 +1529,27 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "5",
+							"id": "163",
+							"uri": "http://host.docker.internal:18001/claims/10/approve?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "915",
+							"uri": "http://host.docker.internal:18001/claims/10/approve/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/approve\/",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
 							"uri": "http://host.docker.internal:18001/claims/10/pay",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay",
 							"method": "POST",
@@ -1385,9 +1559,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "155",
-							"uri": "http://host.docker.internal:18001/claims/10/pay?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"id": "565",
+							"uri": "http://host.docker.internal:18001/claims/10/pay",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1395,9 +1569,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "165",
+							"id": "150",
 							"uri": "http://host.docker.internal:18001/claims/10/pay?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1405,7 +1579,37 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2",
+							"id": "158",
+							"uri": "http://host.docker.internal:18001/claims/10/pay?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "918",
+							"uri": "http://host.docker.internal:18001/claims/10/pay/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10\/pay\/",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "563",
+							"uri": "http://host.docker.internal:18001/claims/import",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
 							"uri": "http://host.docker.internal:18001/claims/import",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import ()({data})",
 							"method": "POST",
@@ -1415,9 +1619,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "149",
+							"id": "152",
 							"uri": "http://host.docker.internal:18001/claims/import?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1425,9 +1629,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "158",
+							"id": "160",
 							"uri": "http://host.docker.internal:18001/claims/import?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1435,9 +1639,29 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "161",
-							"uri": "http://host.docker.internal:18001/health?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/health (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"id": "919",
+							"uri": "http://host.docker.internal:18001/claims/import/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/import\/ ()({data})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "717",
+							"uri": "http://host.docker.internal:18001/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/computeMetadata\/v1\/ ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "568",
+							"uri": "http://host.docker.internal:18001/health",
+							"nodeName": "http:\/\/host.docker.internal:18001\/health ()(class.module.classLoader.DefaultAssertio...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1445,19 +1669,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "168",
+							"id": "167",
 							"uri": "http://host.docker.internal:18001/health?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/health (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
-							"method": "POST",
-							"param": "",
-							"attack": "",
-							"evidence": "405",
-							"otherinfo": ""
-						},
-						{
-							"id": "163",
-							"uri": "http://host.docker.internal:18001/openapi.json?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo 6orideh7ebfj...)",
+							"nodeName": "http:\/\/host.docker.internal:18001\/health (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
@@ -1466,16 +1680,106 @@
 						},
 						{
 							"id": "170",
-							"uri": "http://host.docker.internal:18001/openapi.json?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
-							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo 6orideh7ebfjw1h04qpw',$...)",
+							"uri": "http://host.docker.internal:18001/health?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/health (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
 							"method": "POST",
 							"param": "",
 							"attack": "",
 							"evidence": "405",
 							"otherinfo": ""
+						},
+						{
+							"id": "712",
+							"uri": "http://host.docker.internal:18001/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/latest\/meta-data\/ ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "733",
+							"uri": "http://host.docker.internal:18001/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:18001\/metadata\/instance ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "736",
+							"uri": "http://host.docker.internal:18001/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:18001\/metadata\/v1 ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "721",
+							"uri": "http://host.docker.internal:18001/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/opc\/v1\/instance\/ ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "725",
+							"uri": "http://host.docker.internal:18001/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:18001\/opc\/v2\/instance\/ ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "567",
+							"uri": "http://host.docker.internal:18001/openapi.json",
+							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json ()(class.module.classLoader.DefaultAssertio...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "165",
+							"uri": "http://host.docker.internal:18001/openapi.json?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('cmd.exe \/C echo sgiuxar5qysc...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "171",
+							"uri": "http://host.docker.internal:18001/openapi.json?-d+allow_url_include%3d1+-d+auto_prepend_file%3dphp://input",
+							"nodeName": "http:\/\/host.docker.internal:18001\/openapi.json (-d allow_url_include=1 -d auto_prepend_f...)(<?php exec('echo sgiuxar5qyscq5aitfml',$...)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "737",
+							"uri": "http://host.docker.internal:18001/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:18001\/openstack\/latest\/meta_data.json ()({username,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
 						}
 					],
-					"count": "112",
+					"count": "144",
 					"systemic": false,
 					"solution": "",
 					"otherinfo": "",
@@ -1495,7 +1799,7 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "139",
+							"id": "123",
 							"uri": "http://host.docker.internal:18001/auth/login",
 							"nodeName": "http:\/\/host.docker.internal:18001\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -1525,7 +1829,7 @@
 					"desc": "<p>Check for differences in response based on fuzzed User Agent (eg. mobile sites, access as a Search Engine Crawler). Compares the response statuscode and the hashcode of the response body with the original response.</p>",
 					"instances":[ 
 						{
-							"id": "652",
+							"id": "1146",
 							"uri": "http://host.docker.internal:18001/claims",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims",
 							"method": "GET",
@@ -1535,17 +1839,17 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "655",
-							"uri": "http://host.docker.internal:18001/claims?status=",
-							"nodeName": "http:\/\/host.docker.internal:18001\/claims (status)",
+							"id": "1149",
+							"uri": "http://host.docker.internal:18001/claims/10",
+							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10",
 							"method": "GET",
 							"param": "Header User-Agent",
-							"attack": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)",
+							"attack": "Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)",
 							"evidence": "",
 							"otherinfo": ""
 						},
 						{
-							"id": "654",
+							"id": "1144",
 							"uri": "http://host.docker.internal:18001/claims/10",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims\/10",
 							"method": "GET",
@@ -1555,7 +1859,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "653",
+							"id": "1145",
 							"uri": "http://host.docker.internal:18001/claims",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims ()({amount,description})",
 							"method": "POST",
@@ -1565,7 +1869,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "638",
+							"id": "1119",
 							"uri": "http://host.docker.internal:18001/claims",
 							"nodeName": "http:\/\/host.docker.internal:18001\/claims ()({amount,description})",
 							"method": "POST",
@@ -1582,7 +1886,7 @@
 					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/</p>",
 					"cweid": "0",
 					"wascid": "0",
-					"sourceid": "900"
+					"sourceid": "1610"
 				}
 			]
 		}

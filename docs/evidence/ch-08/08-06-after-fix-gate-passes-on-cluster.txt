@@ -1,0 +1,27 @@
+# 08-06 After the fix: released through the full path, then the DAST gate passes on the cluster
+# Source: GitHub (hardened-ci run #9 green incl. `dast`; PR #2 merged) and `make dast`,
+# 2026-12-27 ~13:50 ET.
+
+# hardened-ci run #9 (commit a0e66a0): test, sast, build x2, dast, publish, propose-release green.
+# PR #2 (github-actions[bot]): one line, ...@sha256:91c847c5... -> ...@sha256:ee5dd67f...
+# (screenshot: 08-05-release-pr-2.png). Checks approved, merged; Argo CD deployed it:
+$ kubectl get pod -n claims-hardened -l app=claims-api -o jsonpath='{.items[0].spec.containers[0].image}{"\n"}'
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:ee5dd67fa44efd869aebdcff232a2b5b97ad934c199b933d9f2af9acc60c4f22
+
+$ make dast
+=== vulnerable: 1 High, 1 Medium, 3 Low, 3 Info ===
+High    40018     1  SQL Injection
+Medium  10106     1  HTTP Only Site
+Low     100000    4  A Server Error response code was returned by the server
+Low     40014     1  Cross Site Scripting Weakness (Persistent in JSON Response)
+Low     10021     5  X-Content-Type-Options Header Missing
+
+=== hardened: 0 High, 1 Medium, 1 Low, 3 Info ===
+Medium  10106     1  HTTP Only Site
+Low     40014     1  Cross Site Scripting Weakness (Persistent in JSON Response)
+
+vulnerable  must raise SQL Injection (F05) [40018]: found
+hardened    Medium [10106] HTTP Only Site: accepted (HTTP Only Site)
+hardened    Low    [40014] Cross Site Scripting Weakness (Persistent in JSON Response): accepted (...)
+
+DAST gate passed: the planted SQL injection is found in the vulnerable app; the hardened app has no High, no server errors, nothing unaccepted.

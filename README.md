@@ -5,7 +5,7 @@
 
 A learning-first DevSecOps reference lab. A deliberately vulnerable service is stopped by OWASP-aligned gates; the hardened version is signed, policy-approved, and deployed; and the cluster refuses anything without signed evidence, including attempts to bypass the pipeline itself.
 
-> **Status: Chapters 0 to 7 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. The pipeline scans every push for secrets, scans the code (Semgrep) and the dependencies, image and Dockerfile (Trivy), produces an SBOM, and detects 8 of the 11 flaws, a result it re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). The cluster itself now refuses root, privileged and unbounded pods (Kyverno), the same policies are tested in CI, and the database password is no longer in Git. A hardened version fixes all 11 flaws: every Chapter 1 attack, replayed as a test, fails against it and still works against the vulnerable app. The pipeline pushes the hardened image (built natively for Intel and ARM) to GHCR and signs it with no private key (keyless Cosign, GitHub's identity), and the cluster refuses any image from that repository that this pipeline did not sign on `main`. Argo CD now deploys the hardened app from Git only: the pipeline proposes each release as a one-line pull request, merging it is the release decision, and the cluster refuses direct changes to the app, even from an admin. Next: Chapter 8, testing the running app (DAST).
+> **Status: Chapters 0 to 8 are done.** A vulnerable expense-claims API runs in a local three-node cluster, and all 11 planted flaws (all ten OWASP Top 10:2025 categories) have been attacked by hand, with evidence. The pipeline scans every push for secrets, scans the code (Semgrep) and the dependencies, image and Dockerfile (Trivy), produces an SBOM, and detects 8 of the 11 flaws, a result it re-proves on every run. See [VULNERABILITIES.md](VULNERABILITIES.md). The cluster itself now refuses root, privileged and unbounded pods (Kyverno), the same policies are tested in CI, and the database password is no longer in Git. A hardened version fixes all 11 flaws: every Chapter 1 attack, replayed as a test, fails against it and still works against the vulnerable app. The pipeline pushes the hardened image (built natively for Intel and ARM) to GHCR and signs it with no private key (keyless Cosign, GitHub's identity), and the cluster refuses any image from that repository that this pipeline did not sign on `main`. Argo CD now deploys the hardened app from Git only: the pipeline proposes each release as a one-line pull request, merging it is the release decision, and the cluster refuses direct changes to the app, even from an admin. OWASP ZAP now attacks both running apps, logged in, before anything is signed: it finds the planted SQL injection, and it found four crash paths in the hardened app that every earlier gate missed (fixed). Next: Chapter 9, attacking the pipeline.
 
 ## The problem
 
@@ -33,7 +33,7 @@ An **expense-claims API**: employees submit claims, managers approve them, finan
 | 5 | Fix it: the hardened app | **Done** (`ch-05`) |
 | 6 | Sign and prove | **Done** (`ch-06`) |
 | 7 | The release decision and GitOps | **Done** (`ch-07`) |
-| 8 | Test the running app (DAST) | Planned |
+| 8 | Test the running app (DAST) | **Done** (`ch-08`) |
 | 9 | Attack the pipeline | Planned |
 | 10 | Observe and operate | Planned |
 | 11 | Runtime detection (optional) | Planned |

@@ -1,0 +1,21 @@
+# 08-01 First authenticated ZAP API scan: GREEN on an app with a known SQL injection
+# Source: `make dast` on the kind cluster, 2026-12-27 ~12:07 ET. ZAP 2.17.0, zap-api-scan.py,
+# no rules file (so: the reduced API-Minimal policy). Reports: first-scan-api-minimal/.
+
+vulnerable: 0 High, 0 Medium, 3 Low, 3 Info
+  PASS: SQL Injection [40018]
+  PASS: Application Error Disclosure [90022]
+  WARN-NEW: A Server Error response code was returned by the server [100000] x 2
+        .../claims?status=5%3BURL%3D%27https%3A%2F%2F2399930943635145945.owasp.org%27 (500)
+hardened:   0 High, 0 Medium, 3 Low, 3 Info   (same three Low alerts)
+
+# The scan logged in (GET /auth/me 200) and imported all 12 endpoints, yet reported the
+# planted SQL injection (F05) as PASS. One of ZAP's own payloads even broke the query (500).
+# A probe by hand: one quote mark returns the full traceback, the PostgreSQL error
+#   psycopg.errors.SyntaxError: unterminated quoted string at or near "'x'' ORDER BY id"
+# and the raw SQL. Cause, from ZAP's own script (zap-api-scan.py):
+#   48:  # By default the active scan rules run are hardcoded in the API-Minimal.policy
+#   495:         scan_policy = 'API-Minimal'
+#   497:             # They have supplied a config file, use this to define the ascan rules
+#   499:             scan_policy = 'Default Policy'
+# "PASS" lists every rule that raised no alert, including rules that never ran.

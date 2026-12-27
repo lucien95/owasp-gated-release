@@ -1,0 +1,35 @@
+# 08-02 Full scan policy (rules file supplied, -silent, pinned image): what ZAP found
+# Source: `make dast`, run #4, 2026-12-27 ~13:08 ET. Reports: before-fix/.
+
+vulnerable: 1 High, 1 Medium, 3 Low
+  High    40018  SQL Injection            .../claims?status=%27 (500)
+  Medium  10106  HTTP Only Site
+  Low     100000 Server Error response (x4)
+  Low     40014  Cross Site Scripting Weakness (Persistent in JSON Response)
+  Low     10021  X-Content-Type-Options Header Missing
+  (Application Error Disclosure [90022] and Debug Error Messages [10023]: PASS. The plain-text
+   Python traceback of F07 is not recognised as its own finding.)
+
+hardened: 0 High, 1 Medium, 3 Low
+  Medium  10106  HTTP Only Site
+  Low     100000 Server Error response (x4):
+            /claims/2955711653789107292            (500)
+            /auth/login                            (500)
+            /claims?status=%27%22%00%3CscrIpt...   (500)
+            POST /claims                           (500)
+  Low     40014  Cross Site Scripting Weakness (Persistent in JSON Response)
+  Low     10021  X-Content-Type-Options Header Missing
+
+# Root cause of the hardened app's 500s, from its own server log (callers saw only
+# {"detail": "Internal server error"}, so F07 stayed fixed):
+$ kubectl logs -n claims-hardened deploy/claims-api --since=15m | grep -B2 -A12 Traceback
+psycopg.DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes
+2026-12-27 18:08:24,776 ERROR claims unhandled error on POST /claims
+# NUL bytes in username, description and status, and a claim number beyond the database
+# INTEGER range, reached PostgreSQL unchecked: A10:2025 Mishandling of Exceptional Conditions.
+
+# Two scan-setup failures on the way (both fixed in scripts/dast.sh and the Makefile):
+#   run #2: `make dast` stopped after the first app (ZAP exits 1 when a FAIL rule fires);
+#           the port-forward died mid-scan ("kill: No such process") -> restart loop.
+#   run #3: ZAP crashed in the DOM XSS rule (it launches a browser; the API serves JSON)
+#           -> rule 40026 off; ZAP also installed newer scan rules at start -> -silent.
