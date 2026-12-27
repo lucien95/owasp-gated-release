@@ -1,0 +1,58 @@
+# Chapter 6 (ADR-0009): run our image only if our pipeline signed it.
+#
+# Why: Chapter 5 proved the hardened app stops all 11 attacks, but only for the image
+# that passed hardened-ci. Anyone able to push an image or edit a manifest could run
+# something else under the same name. OWASP Top 10:2025 A08 Software or Data Integrity
+# Failures (and A03 Software Supply Chain Failures).
+#
+# How it works: for every Pod whose image comes from our GHCR repository, Kyverno
+# fetches the Cosign signature stored next to the image and checks the certificate
+# inside it. Keyless signing means there is no public key to configure: the
+# certificate must name exactly this repo's hardened-ci workflow, on main, issued by
+# GitHub's OIDC token service. Anything else (unsigned, or signed by anyone else,
+# including another branch or another workflow of this repo) is denied.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-hardened-image-signature
+spec:
+  validationActions:
+    - Deny
+  # If Kyverno cannot reach the registry or Sigstore, refuse rather than allow.
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 15
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+
+  # Only our own images are checked. Limit (ADR-0009): other registries, such as the
+  # Postgres image from mirror.gcr.io, are not covered by this policy.
+  matchImageReferences:
+    - glob: "ghcr.io/lucien95/owasp-gated-release/*"
+
+  attestors:
+    - name: hardenedCi
+      cosign:
+        keyless:
+          identities:
+            - subject: "https://github.com/lucien95/owasp-gated-release/.github/workflows/hardened-ci.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
+
+  validationConfigurations:
+    # Replace a tag with the digest that was verified, so the pod runs exactly the
+    # bytes that were checked (a tag can be moved to other content later).
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.hardenedCi])).all(e, e > 0)
+      message: >-
+        Image must be signed by this repo's hardened-ci workflow on main
+        (keyless Cosign, ADR-0009).

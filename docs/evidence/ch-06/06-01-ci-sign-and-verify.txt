@@ -1,0 +1,26 @@
+# 06-01 hardened-ci publish job: multi-arch image pushed, signed (keyless) and verified
+# Source: GitHub Actions, hardened-ci run on commit a73a1ba (main), 2026-12-26, "publish summary".
+# Copied from the run's job summary (screenshot taken by Lucien; digest transcribed and
+# confirmed by `docker pull` of the same digest in 06-02).
+
+Signed image
+- Image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+- Architectures: linux/amd64, linux/arm64
+- Signer: https://github.com/lucien95/owasp-gated-release/.github/workflows/hardened-ci.yml@refs/heads/main
+- Issuer: https://token.actions.githubusercontent.com
+- Cosign v3.1.7: verified
+
+Artifacts: digest-amd64, digest-arm64, hardened-sbom-amd64 (12.7 KB), hardened-sbom-arm64 (11.7 KB)
+
+# Runs that failed on the way (kept: each one changed the design)
+# run #3 (d4b5318): push denied by GHCR: the new package was not linked to the repo.
+#        Fixed by granting the repo Write access in Package settings, then (permanently)
+#        by the org.opencontainers.image.source label.
+# run #4 (42d22b7): pushed, but `cosign sign` targeted index.docker.io/library/claims-api:
+#        the script took RepoDigests[0], a local name. Fixed: pick the ghcr.io digest by
+#        match, fail if absent. Nothing was signed.
+# (Intel-only image) `docker pull` on the M3 Mac: "no matching manifest for linux/arm64/v8".
+#        CI runners are Intel; the kind cluster is ARM. Fixed: native Intel + ARM builds.
+# run #5 (92e7f21): publish refused to sign: the ARM image's ID changed after
+#        docker save/load on an Intel runner (scanned 5ecfd033..., loaded 580bc0d4...).
+#        Fixed: each build job pushes the image it scanned; no transfer between machines.

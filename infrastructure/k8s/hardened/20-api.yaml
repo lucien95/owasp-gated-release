@@ -1,5 +1,6 @@
-# The hardened Expense Claims API (apps/hardened), image built locally and copied into
-# the cluster with `kind load` (Chapter 6 replaces this with a signed image from a registry).
+# The hardened Expense Claims API (apps/hardened). Since Chapter 6 (ADR-0009) the image
+# comes from GHCR, pinned by digest: the exact image hardened-ci tested, scanned and signed.
+# Kyverno (verify-hardened-image-signature) refuses it unless that signature checks out.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,8 +24,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: claims-api:hardened
-          imagePullPolicy: Never
+          # Multi-arch (amd64 + arm64) image signed by hardened-ci on main, 2026-12-26 (Chapter 6).
+          image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           env:

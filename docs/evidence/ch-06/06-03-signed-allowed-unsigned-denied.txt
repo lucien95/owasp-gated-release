@@ -1,0 +1,18 @@
+# 06-03 Same pod, two images: signed -> ALLOWED, unsigned (same repo) -> DENIED
+# Source: Lucien's terminal, 2026-12-26 ~20:42 ET. Server-side dry run: admission runs,
+# nothing is created. The pod passes the Chapter 4 policies, so only the signature differs.
+
+$ echo "sha-$(git rev-parse --short=12 HEAD)-arm64"
+sha-a73a1ba74494-arm64
+$ bash scripts/check_image_signatures.sh "sha-$(git rev-parse --short=12 HEAD)-arm64"
+=== signed by hardened-ci on main
+image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+pod/signature-check created (server dry run)
+result: ALLOWED (expected ALLOWED)
+
+=== unsigned, same repository
+image: ghcr.io/lucien95/owasp-gated-release/claims-api:sha-a73a1ba74494-arm64
+Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-verify-hardened-image-signature" denied the request: Policy verify-hardened-image-signature failed: Image must be signed by this repo's hardened-ci workflow on main (keyless Cosign, ADR-0009).; verification details: image "ghcr.io/lucien95/owasp-gated-release/claims-api:sha-a73a1ba74494-arm64@sha256:6600f3b718bb5b629f0683f3b2a6ab6e67e708a9fae262b62b5a7eecd9a4d233", attestor "hardenedCi": failed to verify cosign signatures: no signatures found
+result: DENIED (expected DENIED)
+
+Signature policy: allows the signed image, refuses the unsigned one.

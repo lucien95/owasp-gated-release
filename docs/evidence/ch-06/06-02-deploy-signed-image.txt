@@ -1,0 +1,35 @@
+# 06-02 The cluster pulls and runs the signed multi-arch image (policy installed first)
+# Source: Lucien's terminal, M3 Mac, kind cluster owasp-gated-release, 2026-12-26 ~20:38 ET.
+
+$ docker pull ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+Digest: sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+Status: Downloaded newer image for ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8
+
+$ kubectl get imagevalidatingpolicies.policies.kyverno.io
+No resources found
+$ kubectl apply -f infrastructure/k8s/policies/verify-hardened-image-signature.yaml
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature created
+$ kubectl get imagevalidatingpolicies.policies.kyverno.io
+NAME                              AGE   READY
+verify-hardened-image-signature   13s   true
+
+$ make hardened
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/hardened/00-namespace.yaml
+namespace/claims-hardened unchanged
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/hardened/
+namespace/claims-hardened unchanged
+deployment.apps/db unchanged
+service/db unchanged
+deployment.apps/claims-api configured
+service/claims-api unchanged
+kubectl --context kind-owasp-gated-release rollout status deployment/db -n claims-hardened --timeout=180s
+deployment "db" successfully rolled out
+kubectl --context kind-owasp-gated-release rollout status deployment/claims-api -n claims-hardened --timeout=180s
+Waiting for deployment "claims-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "claims-api" rollout to finish: 1 old replicas are pending termination...
+deployment "claims-api" successfully rolled out
+kubectl --context kind-owasp-gated-release exec -n claims-hardened deploy/claims-api -- python -m app.seed
+Seeded 3 users and 3 claims.
+
+$ kubectl get pod -n claims-hardened -l app=claims-api -o jsonpath='{.items[0].spec.containers[0].image}{"\n"}'
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:c04fcd2882c118c7befc8ac75910e922bac48ca0462446c08d32d713fd7475e8

@@ -33,7 +33,8 @@ Constraints: $0, no long-lived secrets (ADR-0003, D-043), and the repository is 
 
 Keyless Cosign (option A) and a public GHCR package (option A).
 
-- `hardened-ci.yml` gains a `publish` job that runs only on a push to `main` and only after `test`, `sast` and `build` pass. It loads the exact image the `build` job scanned (image ID checked), pushes it as `ghcr.io/lucien95/owasp-gated-release/claims-api:sha-<commit>`, signs the **digest** with Cosign v3.1.7 (binary pinned and checksum-verified), then runs `cosign verify` with the same identity the cluster requires.
+- `hardened-ci.yml` builds the image twice, natively: on Intel (`ubuntu-latest`) and on ARM (`ubuntu-24.04-arm`), because the lab's kind cluster runs on an ARM Mac and CI runners are Intel by default. Each build job runs every gate on its own image and, on a push to `main` only, pushes the image it just scanned as an **unsigned** per-architecture tag (`sha-<commit>-amd64` / `-arm64`). This needs `packages: write` on the build job; fork pull requests get a read-only token regardless.
+- A `publish` job runs only on `main` and only after `test`, `sast` and both builds pass. It combines the two pushed digests into one multi-architecture image, refuses to sign unless both `linux/amd64` and `linux/arm64` are in it, signs the **index digest** with Cosign v3.1.7 (binary pinned and checksum-verified), then runs `cosign verify` with the same identity the cluster requires. Only `publish` has `id-token: write`.
 - The identity: subject `https://github.com/lucien95/owasp-gated-release/.github/workflows/hardened-ci.yml@refs/heads/main`, issuer `https://token.actions.githubusercontent.com`.
 - Kyverno `ImageValidatingPolicy` (`policies.kyverno.io/v1`) refuses pods whose images match our GHCR repository unless they carry that signature.
 
@@ -51,4 +52,6 @@ A key pair in a GitHub secret. It is the familiar pattern, but a key that can si
 - The vulnerable app is not signed and keeps using `kind load` (ADR-0007: only the hardened image is ever signed).
 - **Limit:** the policy covers images from our GHCR repository only. Postgres (`mirror.gcr.io`) and any other registry are not verified. Restricting which registries are allowed at all is a separate rule.
 - **Limit:** a signature proves where an image was built, not that it is safe. It is only as good as the gates before it (Chapters 2–5).
-- **Open risk:** Cosign v3 stores signatures in the new Sigstore bundle format; Kyverno v1.20 reading them from GHCR is verified in Chapter 6's evidence, not assumed.
+- **Resolved risk:** Cosign v3 stores signatures in the new Sigstore bundle format. Kyverno v1.20 reads them from GHCR: evidence 06-03 shows the signed image allowed and an unsigned image from the same repository denied with "no signatures found".
+- **Limit:** any image this workflow ever signed on `main` stays acceptable. The policy checks *who* signed, not *how recently*; there is no revocation. An old signed image with a since-fixed flaw would still be admitted.
+- **Rejected on the way:** moving the scanned images to the publish job with `docker save`/`docker load`. On an Intel runner the ARM image came back with a different ID, so the "same image that was scanned" check failed (run #5). Pushing from the machine that scanned removes the transfer.
