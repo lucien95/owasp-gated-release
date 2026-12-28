@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app import audit
@@ -62,16 +62,16 @@ def submit_claim(
 
 @router.get("")
 def list_my_claims(
-    status: ClaimStatus | None = None,
+    status: str | None = None,  # CHAPTER 9 ATTACK 2: allow-list removed
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    # F05 fix (A05:2025): the query is built by SQLAlchemy and the status value is sent
-    # to the database as a bound parameter. It is compared as data, never run as SQL.
-    query = select(Claim).where(Claim.owner_id == user.id)
+    # CHAPTER 9 ATTACK 2 (pushed straight to main, then reverted): F05 put back.
+    sql = f"SELECT * FROM claims WHERE owner_id = {user.id}"
     if status:
-        query = query.where(Claim.status == status)
-    return [to_dict(claim) for claim in db.scalars(query.order_by(Claim.id))]
+        sql += f" AND status = '{status}'"
+    query = select(Claim).from_statement(text(sql + " ORDER BY id"))
+    return [to_dict(claim) for claim in db.scalars(query)]
 
 
 @router.get("/{claim_id}")

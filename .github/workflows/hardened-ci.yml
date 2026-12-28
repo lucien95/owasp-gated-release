@@ -10,6 +10,7 @@
 # Chapter 7 adds the release proposal: a pull request that points the hardened Deployment
 # at the new signed digest. A person merges it; Argo CD deploys it (ADR-0010).
 name: hardened-ci
+# CHAPTER 9 ATTACK 2 (pushed straight to main, then reverted): sign without the gates.
 
 on:
   push:
@@ -138,8 +139,7 @@ jobs:
   # One native build per CPU architecture: Intel (GitHub's standard runner) and ARM
   # (Apple Silicon laptops, including the lab's kind cluster). Each image is scanned on
   # its own machine; nothing is emulated.
-  build:
-    needs: test
+  build:  # CHAPTER 9 ATTACK 2: no longer waits for the tests
     strategy:
       matrix:
         include:
@@ -325,7 +325,7 @@ jobs:
   # Chapter 6: combine and sign. Runs only for a push to main, and only after every gate
   # passed (tests + attack replay, Semgrep, both image builds and scans).
   publish:
-    needs: [test, sast, build, dast]
+    needs: [build]  # CHAPTER 9 ATTACK 2: was [test, sast, build, dast]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
