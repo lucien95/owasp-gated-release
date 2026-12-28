@@ -1,0 +1,38 @@
+# Chapter 9 (ADR-0012): lint the pipelines themselves. zizmor reads every workflow and fails on
+# known GitHub Actions weaknesses: actions referenced by a movable tag instead of a commit SHA,
+# untrusted values pasted into shell code, credentials left behind in .git, over-broad
+# permissions. No path filter: `zizmor` is a required check on main (ruleset protect-main).
+name: zizmor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ZIZMOR_VERSION: "1.33.1"
+  # SHA-256 of zizmor-1.33.1-py3-none-manylinux_2_28_x86_64.whl, from PyPI.
+  ZIZMOR_SHA256: "49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151"
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # the token is not left in .git for later steps
+
+      - name: Install zizmor (pinned, hash-verified)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          echo "zizmor==${ZIZMOR_VERSION} --hash=sha256:${ZIZMOR_SHA256}" > "$RUNNER_TEMP/zizmor-req.txt"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --require-hashes --only-binary=:all: -r "$RUNNER_TEMP/zizmor-req.txt"
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --version
+
+      - name: Audit every workflow
+        run: |
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format plain .github/workflows
