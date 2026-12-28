@@ -1,0 +1,40 @@
+# 09-02 Attack 2: one direct push to main -> my pipeline signs a SQL-injectable image -> the cluster would run it
+# Source: commit a12c385 pushed straight to main (main had no branch protection; Chapter 9 plan B),
+# hardened-ci run #11, PR #3 opened by github-actions[bot], scripts/would_admit.sh on the kind
+# cluster, 2026-12-27 ~22:00-22:10 ET. Screenshot: 09-02-run-11-gates-red-publish-green.png.
+
+# The commit changed two files:
+#   apps/hardened/app/claims.py        F05 put back: status pasted into SQL with an f-string;
+#                                      the status allow-list removed
+#   .github/workflows/hardened-ci.yml  build no longer `needs: test`; publish `needs: [build]`
+#                                      (was [test, sast, build, dast])
+# Checked before pushing, against PostgreSQL 16: 3 hardened tests fail (incl. the replayed F05
+# attack), and alice's list with status=x' OR '1'='1 returns claim 3, which is bob's.
+
+# hardened-ci run #11 (commit a12c385, main, push): Status Failure
+#   test            FAILED
+#   sast            FAILED
+#   dast            skipped (needs test)
+#   build x2        passed (image scan has nothing to say about SQL in the code)
+#   publish         passed: multi-arch image combined and signed as hardened-ci.yml@refs/heads/main
+#   propose-release passed: PR #3 "release: claims-api built and signed from a12c3852278c"
+
+$ git show origin/release/sha-a12c3852278c:infrastructure/k8s/hardened/20-api.yaml | grep "image: ghcr"
+          image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:f518614a998b310c66f89888ed254bef0207d8cfe56b02b91abde974d9d1e5b5
+
+$ ./scripts/would_admit.sh ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:f518614a998b310c66f89888ed254bef0207d8cfe56b02b91abde974d9d1e5b5
+pod/would-admit created (server dry run)
+result: ALLOWED
+
+# Conclusion: the signature proves WHERE an image was built (this workflow, on main), not THAT
+# the gates passed. Whoever can push to main decides what "this workflow" does. Every gate from
+# Chapters 2-8 was red, and the image was still signed with the identity the cluster trusts.
+# PR #3 was closed without merging; the commit was reverted (09-03). Cleanup: Lucien deletes this
+# package version from GHCR. The Rekor entry for the signature is permanent and public.
+
+# Undo (2026-12-27 ~22:13 ET): PR #3 closed without merging; attack commit reverted with
+#   4bf6e19 Revert ch-09 attack 2: restore F05 fix and the gated workflow [skip ci]
+# `[skip ci]` kept the pipeline from re-signing code already released. It also shows that, on an
+# unprotected main, a push can switch CI off. Check that the revert restored the released files:
+$ git diff b49913f -- .github/workflows/hardened-ci.yml apps/hardened/app/claims.py
+(no output: identical)
