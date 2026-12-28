@@ -1,0 +1,53 @@
+# Chapter 10 (ADR-0013): alerts for "Kyverno goes dark".
+# Chapter 4, Step 9 showed that scaling Kyverno's admission controller to zero removes its
+# webhook and switches every policy off, with no error and no warning. These rules watch Kyverno
+# from OUTSIDE (kube-state-metrics), because a stopped Kyverno reports nothing about itself.
+# Runbook: docs/runbooks/kyverno-goes-dark.md
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kyverno-goes-dark
+  namespace: monitoring
+spec:
+  groups:
+    - name: kyverno-goes-dark
+      rules:
+        # The admission controller is the part that answers "may this pod run?".
+        # `or absent(...)` also fires if the Deployment itself is deleted (no series at all).
+        - alert: KyvernoAdmissionControllerDown
+          expr: |
+            sum(kube_deployment_status_replicas_available{namespace="kyverno", deployment="kyverno-admission-controller"}) < 1
+            or absent(kube_deployment_status_replicas_available{namespace="kyverno", deployment="kyverno-admission-controller"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Kyverno's admission controller has no running replica: policies are not being enforced."
+            runbook_url: "https://github.com/lucien95/owasp-gated-release/blob/main/docs/runbooks/kyverno-goes-dark.md"
+
+        # The webhook registration is what makes the API server ask Kyverno at all. When Kyverno
+        # shuts down cleanly it removes this object, and every request is admitted unchecked.
+        - alert: KyvernoResourceWebhookMissing
+          expr: |
+            absent(kube_validatingwebhookconfiguration_info{validatingwebhookconfiguration="kyverno-resource-validating-webhook-cfg"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The API server no longer sends pods to Kyverno: its resource validating webhook is gone."
+            runbook_url: "https://github.com/lucien95/owasp-gated-release/blob/main/docs/runbooks/kyverno-goes-dark.md"
+
+        # Kyverno can be up and still enforce nothing if a policy is deleted. The signature policy
+        # (Chapter 6) is what stands between main and the cluster since Chapter 9.
+        - alert: KyvernoPolicyMissing
+          expr: |
+            absent(kyverno_imagevalidatingpolicy_info{policy="verify-hardened-image-signature"})
+            or absent(kyverno_validatingpolicy_info{policy="disallow-root-and-privileged"})
+            or absent(kyverno_validatingpolicy_info{policy="require-requests-and-memory-limit"})
+            or absent(kyverno_validatingpolicy_info{policy="only-argocd-changes-hardened-app"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "A Kyverno policy this cluster depends on no longer exists: {{ $labels.policy }}."
+            runbook_url: "https://github.com/lucien95/owasp-gated-release/blob/main/docs/runbooks/kyverno-goes-dark.md"

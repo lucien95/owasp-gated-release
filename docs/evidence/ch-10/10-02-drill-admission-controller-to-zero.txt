@@ -1,0 +1,27 @@
+# 10-02 Drill 1: Kyverno's admission controller scaled to zero (the Chapter 4, Step 9 fail-open)
+# Source: scripts/drill_kyverno_dark.sh admission, kind cluster, 2026-12-28 20:00-20:03 UTC.
+# Alert rules: infrastructure/k8s/monitoring/kyverno-goes-dark.yaml (for: 1m).
+
+$ ./scripts/drill_kyverno_dark.sh admission
+== Before: active alerts
+   Watchdog
+== 20:00:05 BREAK (admission)
+deployment.apps/kyverno-admission-controller scaled
+== Waiting for KyvernoAdmissionControllerDown (checking every 10 s, up to 300 s)
+== 20:01:36 ALERT: KyvernoAdmissionControllerDown active after 91 s
+== Active alerts now:
+   KyvernoAdmissionControllerDown
+   KyvernoResourceWebhookMissing
+   Watchdog
+== 20:01:36 RESTORE (admission)
+deployment.apps/kyverno-admission-controller scaled
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 0 of 1 updated replicas are available...
+deployment "kyverno-admission-controller" successfully rolled out
+== Waiting for KyvernoAdmissionControllerDown to clear (up to 300 s)
+== 20:02:40 CLEARED: KyvernoAdmissionControllerDown resolved 64 s after restore
+== After: active alerts
+   Watchdog
+
+# Detection: 91 s from the scale command to an active alert at Alertmanager (target: under 180 s).
+# The webhook alert fired too: the same vanishing webhook seen in Chapter 4 (Ep 15), now caught.
+# During those 91 s, and until someone acts, every Kyverno policy was off: detection, not prevention.

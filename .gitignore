@@ -37,3 +37,6 @@ media/
 
 # Argo CD upstream manifest: downloaded and checksum-checked by `make argocd`
 infrastructure/k8s/argocd/install/upstream/
+
+# kube-prometheus-stack chart: downloaded and checksum-checked by `make monitoring`
+infrastructure/k8s/monitoring/upstream/
