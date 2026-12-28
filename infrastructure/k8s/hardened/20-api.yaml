@@ -29,7 +29,7 @@ spec:
       containers:
         - name: api
           # Multi-arch (amd64 + arm64) image signed by hardened-ci on main, 2026-12-26 (Chapter 6).
-          image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:8c4b3c62b9851433567a4b5fdd7391dbc04594d5b4302ac6b61e5159536d311b
+          image: ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
