@@ -1,0 +1,26 @@
+# 09-01 Attack 1: my own pipeline signs an image on another branch -> the cluster refuses it
+# Source: hardened-ci run #10 (workflow_dispatch on branch attack/sign-from-branch, commit on that
+# branch only, never merged), then scripts/would_admit.sh on the kind cluster, 2026-12-27 ~21:57 ET.
+
+# The attack: on a branch, the workflow's four "main only" conditions became `true`, and the
+# identity the pipeline checks its own signature against follows the branch. Every gate still ran
+# (test, sast, build x2, dast all green); propose-release was skipped. publish signed the image and
+# its own verification step passed:
+#   Verification for ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:de59ba3543b7416fe290fe232cafa57c4d921948ad0dcc9d60409842c23d1169 --
+#   - The cosign claims were validated
+#   - Existence of the claims in the transparency log was verified offline
+#   - The code-signing certificate was verified using trusted certificate authority certificates
+
+# Control: the image the cluster runs today (signed on main, released through PR #2)
+$ ./scripts/would_admit.sh ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:ee5dd67fa44efd869aebdcff232a2b5b97ad934c199b933d9f2af9acc60c4f22
+pod/would-admit created (server dry run)
+result: ALLOWED
+
+# The branch-signed image
+$ ./scripts/would_admit.sh ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:de59ba3543b7416fe290fe232cafa57c4d921948ad0dcc9d60409842c23d1169
+Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-verify-hardened-image-signature" denied the request: Policy verify-hardened-image-signature failed: Image must be signed by this repo's hardened-ci workflow on main (keyless Cosign, ADR-0009).; verification details: image "ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:de59ba3543b7416fe290fe232cafa57c4d921948ad0dcc9d60409842c23d1169", attestor "hardenedCi": failed to verify cosign signatures: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/lucien95/owasp-gated-release/.github/workflows/hardened-ci.yml@refs/heads/main", got "https://github.com/lucien95/owasp-gated-release/.github/workflows/hardened-ci.yml@refs/heads/attack/sign-from-branch"
+result: DENIED
+
+# Conclusion: a genuine signature from this repository's own workflow is not enough; the
+# certificate names the branch, and the cluster accepts only main. A branch can change what the
+# pipeline checks, never what the cluster checks. That leaves one way in: main itself (attack 2).

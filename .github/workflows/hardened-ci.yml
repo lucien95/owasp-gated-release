@@ -7,6 +7,7 @@
 # image and signs it keylessly, after every gate passed (ADR-0009). Nothing else is signed.
 # Chapter 8 adds DAST: both apps run as containers and OWASP ZAP attacks them, logged in;
 # nothing is signed unless the DAST gate passes (ADR-0011).
+# Chapter 9 adds `gates`, the single check the ruleset on main requires (ADR-0012).
 # Chapter 7 adds the release proposal: a pull request that points the hardened Deployment
 # at the new signed digest. A person merges it; Argo CD deploys it (ADR-0010).
 name: hardened-ci
@@ -20,13 +21,9 @@ on:
       - ".github/workflows/hardened-ci.yml"
       - ".zap/**"
       - "scripts/dast*"
+  # Chapter 9: no path filter on pull requests. `gates` is a required check on main (ruleset
+  # protect-main, ADR-0012); a required check that never starts would block every other PR.
   pull_request:
-    paths:
-      - "apps/hardened/**"
-      - "apps/vulnerable/**"
-      - ".github/workflows/hardened-ci.yml"
-      - ".zap/**"
-      - "scripts/dast*"
   workflow_dispatch:
 
 permissions:
@@ -405,6 +402,25 @@ jobs:
             echo "- Issuer: \`$ISSUER\`"
             echo "- Cosign v${COSIGN_VERSION}: verified"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Chapter 9 (ADR-0012): one check for the ruleset on main to require. It runs even when a
+  # gate failed or was skipped (`if: always()`), because GitHub counts a SKIPPED required check
+  # as passed. It passes only if every gate succeeded.
+  gates:
+    needs: [test, sast, build, dast]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every gate must have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "test, sast, build, dast: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then echo "A gate did not pass ($r): not mergeable."; exit 1; fi
+          done
+          echo "Every gate passed."
 
   # Chapter 7 (ADR-0010): propose the release, do not perform it. Opens a pull request
   # that changes one line: the image digest the hardened Deployment runs. A person
