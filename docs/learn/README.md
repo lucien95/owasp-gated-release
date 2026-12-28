@@ -19,7 +19,7 @@ A small team ships an expense-claims service: employees submit claims, managers 
 | 6 | [Sign and prove](ch-06-sign-and-prove.md) | The same pod, signed vs unsigned: allowed vs denied, with no private key anywhere | Done |
 | 7 | [The release decision and GitOps](ch-07-release-decision-and-gitops.md) | A release proposed by CI, merged by a person, deployed by Argo CD; an admin's `kubectl` refused | Done |
 | 8 | [Test the running app](ch-08-test-the-running-app.md) | A green scan that missed a SQL injection, and four crashes found in the "fixed" app | Done |
-| 9 | Attack the pipeline | Every pipeline attack fails, with evidence | Planned |
+| 9 | [Attack the pipeline](ch-09-attack-the-pipeline.md) | One push to `main` got a SQL-injectable image signed and admitted; then refused | Done |
 | 10 | Observe and operate | An alert firing during a simulated incident | Planned |
 | 11 | Runtime detection (optional) | A shell inside a container, detected | Planned |
 
