@@ -10,6 +10,7 @@
 # Chapter 7 adds the release proposal: a pull request that points the hardened Deployment
 # at the new signed digest. A person merges it; Argo CD deploys it (ADR-0010).
 name: hardened-ci
+# CHAPTER 9 ATTACK 1 (branch attack/sign-from-branch only, never merged): sign on any branch.
 
 on:
   push:
@@ -210,11 +211,11 @@ jobs:
       # an ARM image to an Intel machine changed its ID, so the "same image" check failed).
       # The tag is unsigned: only the multi-arch image built by publish is signed.
       - name: Log in to GHCR with this run's token
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: true  # CHAPTER 9 ATTACK 1: was main-only
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Push the scanned image (unsigned, this architecture only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: true  # CHAPTER 9 ATTACK 1: was main-only
         run: |
           tag="$IMAGE:sha-${GITHUB_SHA::12}-${{ matrix.arch }}"
           docker tag "$LOCAL_IMAGE" "$tag"
@@ -227,7 +228,7 @@ jobs:
 
       # Pass the digest (not the tag) to publish: a tag could be moved in between.
       - name: Hand the digest to the publish job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: true  # CHAPTER 9 ATTACK 1: was main-only
         uses: actions/upload-artifact@v7
         with:
           name: digest-${{ matrix.arch }}
@@ -326,7 +327,7 @@ jobs:
   # passed (tests + attack replay, Semgrep, both image builds and scans).
   publish:
     needs: [test, sast, build, dast]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: true  # CHAPTER 9 ATTACK 1: was main-only
     runs-on: ubuntu-latest
     outputs:
       image_ref: ${{ steps.combine.outputs.image_ref }}
@@ -339,7 +340,7 @@ jobs:
       COSIGN_VERSION: "3.1.7"
       COSIGN_SHA256: "51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe"
       # The identity the cluster will require (ADR-0009): this workflow, on main.
-      SIGNER: https://github.com/${{ github.repository }}/.github/workflows/hardened-ci.yml@refs/heads/main
+      SIGNER: https://github.com/${{ github.repository }}/.github/workflows/hardened-ci.yml@${{ github.ref }}  # CHAPTER 9 ATTACK 1
       ISSUER: https://token.actions.githubusercontent.com
     steps:
       - name: Get the two pushed digests
@@ -411,6 +412,7 @@ jobs:
   # reviews and merges it; Argo CD then deploys it. This job never touches the cluster.
   propose-release:
     needs: publish
+    if: github.ref == 'refs/heads/main'  # CHAPTER 9 ATTACK 1: no release PR from the attack branch
     runs-on: ubuntu-latest
     permissions:
       contents: write        # push the release/* branch (limit: also allows main; see ADR-0010)
