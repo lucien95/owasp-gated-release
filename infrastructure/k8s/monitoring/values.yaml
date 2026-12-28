@@ -1,0 +1,118 @@
+# Chapter 10 (ADR-0013): values for kube-prometheus-stack, pinned in the Makefile.
+# Goal: detect "Kyverno goes dark" (Chapter 4, Step 9: scaled to zero, every policy off, no error).
+# Every container gets CPU/memory requests and a memory limit, and runs as non-root, so the
+# stack passes this cluster's own Chapter 4 policies (no exception for monitoring).
+
+fullnameOverride: kps
+
+# kind does not expose these control-plane endpoints, and the lab has no node-level question:
+# switching them off removes alerts that would always fire for the wrong reason.
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+nodeExporter:
+  enabled: false
+
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    node: false
+    nodeExporterAlerting: false
+    nodeExporterRecording: false
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  admissionWebhooks:
+    patch:
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {memory: 64Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 64Mi}
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Pick up this repo's own rules and monitors, not only the chart's.
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+      limits: {memory: 800Mi}
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+
+grafana:
+  # The admin password comes from a Secret that `make monitoring` generates (never in Git, D-043).
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  initChownData:
+    enabled: false
+  testFramework:
+    enabled: false
+  # 256Mi was OOMKilled twice at first start (evidence 10-01); Grafana 13 needs more while it
+  # migrates its database on start.
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 512Mi}
+  sidecar:
+    resources:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {memory: 128Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 128Mi}
+  # Watch Kyverno's policies from OUTSIDE Kyverno: if Kyverno is scaled to zero, its own metrics
+  # vanish with it, so "is the policy still there?" has to be answered by someone else.
+  rbac:
+    extraRules:
+      - apiGroups: ["policies.kyverno.io"]
+        resources: ["validatingpolicies", "imagevalidatingpolicies"]
+        verbs: ["list", "watch"]
+  customResourceState:
+    enabled: true
+    config:
+      spec:
+        resources:
+          - groupVersionKind: {group: policies.kyverno.io, version: v1, kind: ValidatingPolicy}
+            metricNamePrefix: kyverno_validatingpolicy
+            metrics:
+              - name: info
+                help: "One series per Kyverno ValidatingPolicy that exists."
+                each:
+                  type: Info
+                  info:
+                    labelsFromPath:
+                      policy: [metadata, name]
+          - groupVersionKind: {group: policies.kyverno.io, version: v1, kind: ImageValidatingPolicy}
+            metricNamePrefix: kyverno_imagevalidatingpolicy
+            metrics:
+              - name: info
+                help: "One series per Kyverno ImageValidatingPolicy that exists."
+                each:
+                  type: Info
+                  info:
+                    labelsFromPath:
+                      policy: [metadata, name]

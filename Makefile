@@ -9,9 +9,13 @@ KYVERNO_VERSION := v1.20.0
 ARGOCD_VERSION := v3.6.7
 ARGOCD_INSTALL_SHA256 := d66136c93d0bb5af563e5dc784dfdf1276e13a2e2dbcd559454c84ebebcfbb04
 ARGOCD_DIR := infrastructure/k8s/argocd/install
+KPS_VERSION := 96.2.2
+# SHA-256 of kube-prometheus-stack-96.2.2.tgz, equal to the digest in the chart repository's index.
+KPS_CHART_SHA256 := 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe638089
+MON_DIR := infrastructure/k8s/monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno argocd release secrets hardened dast
+.PHONY: help up down status kyverno argocd monitoring release secrets hardened dast alerts
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -48,6 +52,20 @@ argocd: ## Install Argo CD (pinned, checksum-checked, with resource limits; ADR-
 	$(KUBECTL) apply --server-side --force-conflicts -k $(ARGOCD_DIR)
 	$(KUBECTL) rollout status statefulset/argocd-application-controller -n argocd --timeout=300s
 	$(KUBECTL) wait --for=condition=Available deployment --all -n argocd --timeout=300s
+
+monitoring: ## Install Prometheus, Alertmanager and Grafana (pinned, checksum-checked) plus the Kyverno alerts (Chapter 10, ADR-0013)
+	@mkdir -p $(MON_DIR)/upstream
+	@test -f $(MON_DIR)/upstream/kube-prometheus-stack-$(KPS_VERSION).tgz || \
+		helm pull kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version $(KPS_VERSION) -d $(MON_DIR)/upstream
+	@echo "$(KPS_CHART_SHA256)  $(MON_DIR)/upstream/kube-prometheus-stack-$(KPS_VERSION).tgz" | shasum -a 256 -c -
+	$(KUBECTL) create namespace monitoring --dry-run=client -o yaml | $(KUBECTL) apply -f -
+	@# Grafana's admin password: random, generated once, never in Git (D-043).
+	@$(KUBECTL) get secret grafana-admin -n monitoring >/dev/null 2>&1 || \
+		$(KUBECTL) create secret generic grafana-admin -n monitoring \
+			--from-literal=admin-user=admin --from-literal=admin-password="$$(openssl rand -hex 16)"
+	helm upgrade --install monitoring $(MON_DIR)/upstream/kube-prometheus-stack-$(KPS_VERSION).tgz \
+		--kube-context kind-$(CLUSTER) -n monitoring -f $(MON_DIR)/values.yaml --wait --timeout 10m
+	$(KUBECTL) apply -f $(MON_DIR)/kyverno-goes-dark.yaml -f $(MON_DIR)/kyverno-goes-dark-dashboard.yaml
 
 secrets: ## Create the database password as a Secret in the cluster (random, never in Git; D-043)
 	@if kubectl get secret db-credentials -n claims-vulnerable --context kind-$(CLUSTER) >/dev/null 2>&1; then \
@@ -91,3 +109,6 @@ dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
 	done
 	python3 scripts/dast_report.py vulnerable hardened
 	python3 scripts/dast_gate.py
+
+alerts: ## List the alerts Alertmanager holds right now (Chapter 10)
+	@./scripts/alerts.sh

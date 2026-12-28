@@ -1,0 +1,251 @@
+# Chapter 10 (ADR-0013): Grafana dashboard for "Kyverno goes dark". Grafana's sidecar loads any
+# ConfigMap labelled grafana_dashboard: "1". Same three signals as the alerts in kyverno-goes-dark.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kyverno-goes-dark-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  kyverno-goes-dark.json: |
+    {
+      "title": "Kyverno goes dark",
+      "uid": "kyverno-goes-dark",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "10s",
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "tags": [
+        "chapter-10",
+        "kyverno"
+      ],
+      "description": "Chapter 10 (ADR-0013): is the cluster's policy engine actually enforcing? Watched from outside Kyverno.",
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Admission controller replicas",
+          "description": "0 = every policy is off (Chapter 4, Step 9).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(kube_deployment_status_replicas_available{namespace=\"kyverno\",deployment=\"kyverno-admission-controller\"}) or vector(0)",
+              "instant": false,
+              "range": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Resource webhook registered",
+          "description": "0 = the API server no longer asks Kyverno at all.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 8,
+            "y": 0
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count(kube_validatingwebhookconfiguration_info{validatingwebhookconfiguration=\"kyverno-resource-validating-webhook-cfg\"}) or vector(0)",
+              "instant": false,
+              "range": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Policies present (of 4)",
+          "description": "Below 4 = a policy this cluster depends on was deleted.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 16,
+            "y": 0
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count({__name__=~\"kyverno_(image)?validatingpolicy_info\"}) or vector(0)",
+              "instant": false,
+              "range": true,
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 4
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "The same three signals over time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "legendFormat": "admission replicas",
+              "expr": "sum(kube_deployment_status_replicas_available{namespace=\"kyverno\",deployment=\"kyverno-admission-controller\"}) or vector(0)"
+            },
+            {
+              "refId": "B",
+              "legendFormat": "resource webhook",
+              "expr": "count(kube_validatingwebhookconfiguration_info{validatingwebhookconfiguration=\"kyverno-resource-validating-webhook-cfg\"}) or vector(0)"
+            },
+            {
+              "refId": "C",
+              "legendFormat": "policies present",
+              "expr": "count({__name__=~\"kyverno_(image)?validatingpolicy_info\"}) or vector(0)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineInterpolation": "stepAfter",
+                "lineWidth": 2
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          }
+        }
+      ]
+    }

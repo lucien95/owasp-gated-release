@@ -1,0 +1,53 @@
+# 10-01 Monitoring installed: every pod passes the cluster's own policies; the alerts read real
+# metrics; nothing fires except Watchdog. Grafana's first memory limit was too low.
+# Source: `make monitoring` and checks on the kind cluster, 2026-12-28 ~14:47-15:00 ET.
+
+# Chart: kube-prometheus-stack 96.2.2 (released 2026-12-15), pulled with Helm 4.3.3.
+$ shasum -a 256 infrastructure/k8s/monitoring/upstream/kube-prometheus-stack-96.2.2.tgz
+7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe638089
+# Digest published for 96.2.2 in the chart repository's index: 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe638089 (equal)
+
+# Rendered chart checked against the Chapter 4 policies before install (non-root; CPU and
+# memory requests; memory limit): 8 containers in 3 Deployments and 2 Jobs, plus the Prometheus
+# and Alertmanager specs: all pass. No policy exception for monitoring.
+# Images: prometheus v3.17.0, alertmanager v0.35.1, prometheus-operator v0.95.2,
+# kube-state-metrics v2.21.0, grafana 13.4.0, k8s-sidecar 2.14.3, kube-webhook-certgen 1.11.2.
+
+$ kubectl get pods -n monitoring
+NAME                                             READY   STATUS    RESTARTS      AGE
+alertmanager-kps-alertmanager-0                  2/2     Running   0             98s
+kps-operator-7d45dbb6b6-d7v2g                    1/1     Running   0             104s
+monitoring-grafana-768c8757b9-8t6xs              3/3     Running   2 (50s ago)   104s
+monitoring-kube-state-metrics-6d96cdfc79-k2xgb   1/1     Running   0             104s
+prometheus-kps-prometheus-0                      2/2     Running   0             98s
+
+$ kubectl describe pod -n monitoring -l app.kubernetes.io/name=grafana | grep -A4 "Last State"
+    Last State:      Terminated
+      Reason:        OOMKilled
+      Exit Code:     137
+# Grafana's limit raised 256Mi -> 512Mi (values.yaml); after `make monitoring` (revision 2): RESTARTS 0.
+
+# Memory actually used, measured by Prometheus itself (MiB, container working set, per pod):
+#   557.9  prometheus
+#   392.6  grafana
+#    59.4, 34.8, 25.9  operator, kube-state-metrics, alertmanager (order not labelled in this run)
+#  ~1070 MiB in total. Docker has 7.65 GiB; before the install the cluster used ~4.05 GiB.
+
+# The three metrics the alerts read exist, with the expected names and values:
+$ ./scripts/promql.sh 'kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"}'
+1 series
+  {__name__=kube_deployment_status_replicas_available,deployment=kyverno-admission-controller,namespace=kyverno} 1
+$ ./scripts/promql.sh 'kube_validatingwebhookconfiguration_info{validatingwebhookconfiguration="kyverno-resource-validating-webhook-cfg"}'
+1 series
+$ ./scripts/promql.sh '{__name__=~"kyverno_(image)?validatingpolicy_info"}'
+4 series
+  {...ImageValidatingPolicy...,policy=verify-hardened-image-signature} 1
+  {...ValidatingPolicy...,policy=only-argocd-changes-hardened-app} 1
+  {...ValidatingPolicy...,policy=require-requests-and-memory-limit} 1
+  {...ValidatingPolicy...,policy=disallow-root-and-privileged} 1
+
+$ make alerts
+1 alert(s) at Alertmanager
+active     Watchdog                           since 19:48:30Z
+           An alert that should always be firing to certify that Alertmanager is working properly.
+# No false alarm: none of the three Kyverno alerts fires while Kyverno is healthy.

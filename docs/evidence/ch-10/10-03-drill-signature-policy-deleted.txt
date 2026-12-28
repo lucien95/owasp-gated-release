@@ -1,0 +1,28 @@
+# 10-03 Drill 2: the image signature policy deleted (Kyverno itself stays healthy)
+# Source: scripts/drill_kyverno_dark.sh policy, kind cluster, 2026-12-28 20:02-20:05 UTC.
+
+$ ./scripts/drill_kyverno_dark.sh policy
+== Before: active alerts
+   Watchdog
+== 20:02:50 BREAK (policy)
+imagevalidatingpolicy.policies.kyverno.io "verify-hardened-image-signature" deleted
+== Waiting for KyvernoPolicyMissing (checking every 10 s, up to 300 s)
+== 20:04:41 ALERT: KyvernoPolicyMissing active after 110 s
+== Active alerts now:
+   KyvernoPolicyMissing
+   Watchdog
+== 20:04:41 RESTORE (policy)
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature created
+== Waiting for KyvernoPolicyMissing to clear (up to 300 s)
+== 20:05:11 CLEARED: KyvernoPolicyMissing resolved 30 s after restore
+== After: active alerts
+   Watchdog
+
+$ make alerts
+1 alert(s) at Alertmanager
+active     Watchdog                           since 19:48:30Z
+
+# Detection: 110 s (target: under 180 s). Kyverno's own health alerts stayed quiet, correctly:
+# Kyverno was up; it just had nothing to enforce for images. Since Chapter 9 this policy is what
+# stops an image not signed on main; for those 110 s, any image would have been admitted.
+# Restore was manual (re-apply from Git): nothing puts the policy back on its own.
