@@ -1,0 +1,43 @@
+# 09-03 After the lock: the same direct push to main is refused by GitHub
+# Source: ruleset protect-main created by Lucien (Settings -> Rules), PR #4 merged through it
+# (commit 2f34a22), then Attack 2 replayed from the Mac, 2026-12-27 ~22:49 ET.
+
+# Ruleset protect-main (Active), target: default branch, bypass list: EMPTY (no admin, no app,
+# not the pipeline's own token):
+#   - Restrict deletions
+#   - Block force pushes
+#   - Require a pull request before merging (0 approvals: single maintainer, see limits)
+#   - Require status checks to pass: `gates` (source: GitHub Actions) and `secrets` (GitHub Actions)
+# `gates` (hardened-ci, ADR-0012) passes only if test, sast, build and dast all succeeded; it runs
+# with if: always(), because GitHub counts a skipped required check as passed.
+# Caught while setting it up: the first save had no target branch ("This ruleset does not target
+# any resources and will not be applied."), so for a while the ruleset existed and protected nothing.
+
+$ git cherry-pick a12c385          # exactly the attack 2 commit from 09-02
+[main 446dc1d] ch-09 attack 2: F05 back in the hardened app, publish no longer waits for the gates (direct push, will be reverted)
+ 2 files changed, 10 insertions(+), 10 deletions(-)
+$ git push
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/lucien95/owasp-gated-release/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+remote: - 2 of 2 required status checks are expected.
+remote:
+To https://github.com/lucien95/owasp-gated-release.git
+ ! [remote rejected] main -> main (push declined due to repository rule violations)
+$ git reset --hard origin/main
+HEAD is now at 2f34a22 Merge pull request #4 from lucien95/ch-09/lock-main
+$ git status
+nothing to commit, working tree clean
+
+# Conclusion: the attack from 09-02 cannot reach main any more. To get there it must be a pull
+# request, where hardened-ci runs every gate and `gates` must be green before the merge button works.
+
+# The legitimate path still works under the lock (2026-12-27 ~22:50-22:58 ET):
+# merging PR #4 made hardened-ci sign a fresh build of 2f34a22 and open PR #5 (github-actions[bot]).
+# On PR #5, hardened-ci now ran every gate (no path filter on PRs); while they ran, the merge button
+# was grey and `gates` showed "Required — Expected — Waiting for status to be reported".
+# After the checks passed, PR #5 was merged (main moved 2f34a22 -> 254fb68); Argo CD deployed it:
+$ kubectl get pod -n claims-hardened -l app=claims-api -o jsonpath='{.items[0].spec.containers[0].image}{"\n"}'
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:8c4b3c62b9851433567a4b5fdd7391dbc04594d5b4302ac6b61e5159536d311b
