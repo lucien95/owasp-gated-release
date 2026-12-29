@@ -15,7 +15,7 @@ KPS_CHART_SHA256 := 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe63
 MON_DIR := infrastructure/k8s/monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno argocd monitoring release secrets hardened dast alerts
+.PHONY: help up down status kyverno policies argocd monitoring release secrets hardened dast alerts
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -42,6 +42,14 @@ kyverno: ## Install Kyverno, the admission policy engine (pinned version, ADR-00
 	fi
 	kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-$(CLUSTER)
 	@./scripts/kyverno-enable-exceptions.sh $(CLUSTER)
+
+policies: ## Apply the Kyverno admission policies and their one scoped exception (ADR-0008, 0009, 0010)
+	@# Without this, Kyverno runs with no policies: no no-root rule, no signature check,
+	@# no Argo-CD-only rule. Not recursive: policies/tests/ holds CLI test fixtures only.
+	@# Retries only while Kyverno's webhook is not answering yet (run 1, docs/evidence/release/).
+	./scripts/apply_with_webhook_retry.sh kind-$(CLUSTER) infrastructure/k8s/policies/
+	@$(KUBECTL) get validatingpolicies,imagevalidatingpolicies
+	@$(KUBECTL) get policyexceptions.policies.kyverno.io -A
 
 argocd: ## Install Argo CD (pinned, checksum-checked, with resource limits; ADR-0010)
 	@mkdir -p $(ARGOCD_DIR)/upstream
@@ -90,8 +98,17 @@ hardened: ## Create the hardened app's generated secrets and seed it; Argo CD de
 		$(KUBECTL) create secret generic db-credentials -n claims-hardened --from-literal=password="$$(openssl rand -hex 24)"
 	@$(KUBECTL) get secret app-secrets -n claims-hardened >/dev/null 2>&1 || \
 		$(KUBECTL) create secret generic app-secrets -n claims-hardened --from-literal=jwt-secret="$$(openssl rand -hex 32)"
+	@# Argo CD creates the Deployments a few seconds after `make release`; rollout status fails
+	@# at once on a Deployment that does not exist yet (fresh-cluster run 2, docs/evidence/release/).
+	@# One resource per call: with two names, kubectl v1.38 fails at once with NotFound instead of
+	@# waiting (run 3). Needs kubectl >= v1.31.0.
+	$(KUBECTL) wait --for=create deployment/db -n claims-hardened --timeout=180s
+	$(KUBECTL) wait --for=create deployment/claims-api -n claims-hardened --timeout=180s
 	$(KUBECTL) rollout status deployment/db -n claims-hardened --timeout=180s
 	$(KUBECTL) rollout status deployment/claims-api -n claims-hardened --timeout=180s
+	@# The db's readiness probe (pg_isready over the Unix socket) can pass while Postgres's first-start
+	@# setup server is up, before it listens on TCP (fresh-cluster run 5). Wait for TCP, at most 180 s.
+	end=$$(( $$(date +%s) + 180 )); until $(KUBECTL) exec -n claims-hardened deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$$(date +%s)" -lt "$$end" ] || { echo "Postgres not ready over TCP after 180 s"; exit 1; }; sleep 2; done
 	$(KUBECTL) exec -n claims-hardened deploy/claims-api -- python -m app.seed
 
 dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)

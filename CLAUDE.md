@@ -37,5 +37,5 @@ lab. Accuracy of every public claim matters more than speed.
   1. System context — 6cfa1632-9b05-47ba-b99e-f2fb8f162100
   2. Release path — f2e2dfbe-240c-45a9-842a-b28742f70599
   3. Trust boundaries — cf59f762-8e2c-4014-bbd9-62862b322e83
-  4. Monitoring loop — check Lucid before creating (may already exist)
+  4. Monitoring loop — cfa9bc2d-f4f5-4a01-aee2-6b527b331c34
 - When the Mermaid changes, update the Lucid copy and the exported PNG together.

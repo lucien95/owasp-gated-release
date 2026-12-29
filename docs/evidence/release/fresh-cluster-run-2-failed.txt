@@ -1,0 +1,260 @@
+Fresh-cluster reproduction on the maintainer's laptop. Started 2026-12-29T02:53:47Z. Git commit cdad153 (branch fix/make-policies).
+Working-tree changes in this run (git status --short):  M CLAUDE.md  M Makefile ?? docs/RETROSPECTIVE.md ?? docs/evidence/release/ ?? scripts/apply_with_webhook_retry.sh 
+Tools: kind v0.33.0 go1.27.0 darwin/arm64; kubectl v1.38.0; helm v4.3.3+gcd79a89; docker 28.5.1
+
+================================================================
+== 0 make down: make down
+== start 2026-12-29T02:53:47Z
+================================================================
+kind delete cluster --name owasp-gated-release
+Deleting cluster "owasp-gated-release" ...
+Deleted nodes: ["owasp-gated-release-worker" "owasp-gated-release-control-plane" "owasp-gated-release-worker2"]
+== end 2026-12-29T02:53:48Z  PASS  1s
+
+================================================================
+== 1.1 make up: make up
+== start 2026-12-29T02:53:48Z
+================================================================
+Creating cluster "owasp-gated-release" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+Set kubectl context to "kind-owasp-gated-release"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-owasp-gated-release
+
+Thanks for using kind! 😊
+node/owasp-gated-release-control-plane condition met
+node/owasp-gated-release-worker condition met
+node/owasp-gated-release-worker2 condition met
+== end 2026-12-29T02:54:20Z  PASS  32s
+
+================================================================
+== 1.2 make kyverno: make kyverno
+== start 2026-12-29T02:54:20Z
+================================================================
+namespace/kyverno created
+serviceaccount/kyverno-admission-controller created
+serviceaccount/kyverno-background-controller created
+serviceaccount/kyverno-cleanup-controller created
+serviceaccount/kyverno-reports-controller created
+configmap/kyverno created
+configmap/kyverno-metrics created
+customresourcedefinition.apiextensions.k8s.io/cleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clustercleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/globalcontextentries.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/updaterequests.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/ephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/policyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/deletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/generatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/imagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/mutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespaceddeletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedgeneratingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedimagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedmutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedvalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/validatingpolicies.policies.kyverno.io created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller:core created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller:view created
+role.rbac.authorization.k8s.io/kyverno:admission-controller created
+role.rbac.authorization.k8s.io/kyverno:background-controller created
+role.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+role.rbac.authorization.k8s.io/kyverno:reports-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+service/kyverno-svc created
+service/kyverno-svc-metrics created
+service/kyverno-background-controller-metrics created
+service/kyverno-cleanup-controller created
+service/kyverno-cleanup-controller-metrics created
+service/kyverno-reports-controller-metrics created
+deployment.apps/kyverno-admission-controller created
+deployment.apps/kyverno-background-controller created
+deployment.apps/kyverno-cleanup-controller created
+deployment.apps/kyverno-reports-controller created
+kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-owasp-gated-release
+deployment.apps/kyverno-admission-controller condition met
+deployment.apps/kyverno-background-controller condition met
+deployment.apps/kyverno-cleanup-controller condition met
+deployment.apps/kyverno-reports-controller condition met
+deployment.apps/kyverno-admission-controller patched
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+deployment "kyverno-admission-controller" successfully rolled out
+== end 2026-12-29T02:55:16Z  PASS  56s
+
+================================================================
+== 1.3 make policies: make policies
+== start 2026-12-29T02:55:16Z
+================================================================
+./scripts/apply_with_webhook_retry.sh kind-owasp-gated-release infrastructure/k8s/policies/
+namespace/policy-exceptions created
+policyexception.policies.kyverno.io/vulnerable-fixture created
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app created
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit created
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature created
+Error from server (InternalError): error when creating "infrastructure/k8s/policies/disallow-root-and-privileged.yaml": Internal error occurred: failed calling webhook "validate-policy.kyverno.svc": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/policyvalidate?timeout=10s": context deadline exceeded
+Kyverno's webhook is not answering yet (attempt 1, 10 s). Retrying in 5 s.
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged created
+namespace/policy-exceptions unchanged
+policyexception.policies.kyverno.io/vulnerable-fixture unchanged
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app unchanged
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit unchanged
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature unchanged
+NAME                                                                     AGE   READY
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged        0s    true
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app    5s    true
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit   5s    true
+
+NAME                                                                        AGE   READY
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature   5s    true
+NAMESPACE           NAME                 AGE
+policy-exceptions   vulnerable-fixture   5s
+== end 2026-12-29T02:55:31Z  PASS  15s
+
+================================================================
+== 1.4 make argocd: make argocd
+== start 2026-12-29T02:55:31Z
+================================================================
+curl -sSfL -o infrastructure/k8s/argocd/install/upstream/install.yaml https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+infrastructure/k8s/argocd/install/upstream/install.yaml: OK
+kubectl --context kind-owasp-gated-release create namespace argocd --dry-run=client -o yaml | kubectl --context kind-owasp-gated-release apply -f -
+namespace/argocd created
+kubectl --context kind-owasp-gated-release apply --server-side --force-conflicts -k infrastructure/k8s/argocd/install
+customresourcedefinition.apiextensions.k8s.io/applications.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/applicationsets.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/appprojects.argoproj.io serverside-applied
+serviceaccount/argocd-application-controller serverside-applied
+serviceaccount/argocd-applicationset-controller serverside-applied
+serviceaccount/argocd-dex-server serverside-applied
+serviceaccount/argocd-notifications-controller serverside-applied
+serviceaccount/argocd-redis serverside-applied
+serviceaccount/argocd-repo-server serverside-applied
+serviceaccount/argocd-server serverside-applied
+role.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-dex-server serverside-applied
+role.rbac.authorization.k8s.io/argocd-notifications-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-redis serverside-applied
+role.rbac.authorization.k8s.io/argocd-server serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-server serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-dex-server serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-notifications-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-redis serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-server serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-server serverside-applied
+configmap/argocd-cm serverside-applied
+configmap/argocd-cmd-params-cm serverside-applied
+configmap/argocd-gpg-keys-cm serverside-applied
+configmap/argocd-notifications-cm serverside-applied
+configmap/argocd-rbac-cm serverside-applied
+configmap/argocd-ssh-known-hosts-cm serverside-applied
+configmap/argocd-tls-certs-cm serverside-applied
+secret/argocd-notifications-secret serverside-applied
+secret/argocd-secret serverside-applied
+service/argocd-application-controller serverside-applied
+service/argocd-applicationset-controller serverside-applied
+service/argocd-dex-server serverside-applied
+service/argocd-metrics serverside-applied
+service/argocd-notifications-controller-metrics serverside-applied
+service/argocd-redis serverside-applied
+service/argocd-repo-server serverside-applied
+service/argocd-server serverside-applied
+service/argocd-server-metrics serverside-applied
+deployment.apps/argocd-applicationset-controller serverside-applied
+deployment.apps/argocd-dex-server serverside-applied
+deployment.apps/argocd-notifications-controller serverside-applied
+deployment.apps/argocd-redis serverside-applied
+deployment.apps/argocd-repo-server serverside-applied
+deployment.apps/argocd-server serverside-applied
+statefulset.apps/argocd-application-controller serverside-applied
+networkpolicy.networking.k8s.io/argocd-application-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-applicationset-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-dex-server-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-notifications-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-redis-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-repo-server-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-server-network-policy serverside-applied
+kubectl --context kind-owasp-gated-release rollout status statefulset/argocd-application-controller -n argocd --timeout=300s
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+kubectl --context kind-owasp-gated-release wait --for=condition=Available deployment --all -n argocd --timeout=300s
+deployment.apps/argocd-applicationset-controller condition met
+deployment.apps/argocd-dex-server condition met
+deployment.apps/argocd-notifications-controller condition met
+deployment.apps/argocd-redis condition met
+deployment.apps/argocd-repo-server condition met
+deployment.apps/argocd-server condition met
+== end 2026-12-29T02:56:16Z  PASS  45s
+
+================================================================
+== 1.5 make release: make release
+== start 2026-12-29T02:56:16Z
+================================================================
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/argocd/apps/
+application.argoproj.io/claims-hardened created
+appproject.argoproj.io/claims-release created
+== end 2026-12-29T02:56:16Z  PASS  0s
+
+================================================================
+== 1.6 make hardened: make hardened
+== start 2026-12-29T02:56:16Z
+================================================================
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/hardened/00-namespace.yaml
+namespace/claims-hardened created
+secret/db-credentials created
+secret/app-secrets created
+kubectl --context kind-owasp-gated-release rollout status deployment/db -n claims-hardened --timeout=180s
+Error from server (NotFound): deployments.apps "db" not found
+make: *** [hardened] Error 1
+== end 2026-12-29T02:56:17Z  FAIL (exit 2)  1s
+STOPPED at 1.6 make hardened

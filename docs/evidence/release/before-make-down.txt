@@ -1,0 +1,54 @@
+# State of kind-owasp-gated-release before make down, 2026-12-29T02:45:25Z
+
+## kubectl get pods -A
+NAMESPACE            NAME                                                        READY   STATUS    RESTARTS      AGE     IP            NODE                                NOMINATED NODE   READINESS GATES
+argocd               argocd-application-controller-0                             1/1     Running   2 (32h ago)   2d      10.244.2.8    owasp-gated-release-worker2         <none>           <none>
+argocd               argocd-applicationset-controller-7fc94bb4dc-6tlnm           1/1     Running   3 (32h ago)   2d      10.244.1.15   owasp-gated-release-worker          <none>           <none>
+argocd               argocd-dex-server-5fdbff7ccd-gfzlm                          1/1     Running   4 (32h ago)   47h     10.244.1.19   owasp-gated-release-worker          <none>           <none>
+argocd               argocd-notifications-controller-84ccb4fc7d-hsflp            1/1     Running   5 (32h ago)   2d      10.244.1.16   owasp-gated-release-worker          <none>           <none>
+argocd               argocd-redis-7898f4449f-bvlgf                               1/1     Running   3 (32h ago)   2d      10.244.2.7    owasp-gated-release-worker2         <none>           <none>
+argocd               argocd-repo-server-7444dd69d5-8xb2w                         1/1     Running   3 (32h ago)   47h     10.244.2.9    owasp-gated-release-worker2         <none>           <none>
+argocd               argocd-server-75c5b8c6d8-kbcxf                              1/1     Running   3 (32h ago)   47h     10.244.2.10   owasp-gated-release-worker2         <none>           <none>
+claims-hardened      claims-api-f87d456f9-cp48x                                  1/1     Running   0             8h      10.244.1.23   owasp-gated-release-worker          <none>           <none>
+claims-hardened      db-686794b9f4-tlktq                                         1/1     Running   2 (32h ago)   7d5h    10.244.2.6    owasp-gated-release-worker2         <none>           <none>
+claims-vulnerable    claims-api-79cd97865d-frpz9                                 1/1     Running   5 (32h ago)   12d     10.244.2.5    owasp-gated-release-worker2         <none>           <none>
+claims-vulnerable    db-7cbdd6df68-pmm7g                                         1/1     Running   5 (32h ago)   12d     10.244.2.4    owasp-gated-release-worker2         <none>           <none>
+kube-system          coredns-559f6c778d-7b4rh                                    1/1     Running   4 (32h ago)   66d     10.244.0.3    owasp-gated-release-control-plane   <none>           <none>
+kube-system          coredns-559f6c778d-qsp7j                                    1/1     Running   4 (32h ago)   66d     10.244.0.4    owasp-gated-release-control-plane   <none>           <none>
+kube-system          etcd-owasp-gated-release-control-plane                      1/1     Running   0             41d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kube-system          kindnet-4lt2m                                               1/1     Running   1 (41d ago)   66d     172.19.0.3    owasp-gated-release-worker2         <none>           <none>
+kube-system          kindnet-8xnn7                                               1/1     Running   1 (41d ago)   66d     172.19.0.4    owasp-gated-release-worker          <none>           <none>
+kube-system          kindnet-sf2mw                                               1/1     Running   1 (41d ago)   66d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kube-system          kube-apiserver-owasp-gated-release-control-plane            1/1     Running   1 (39d ago)   41d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kube-system          kube-controller-manager-owasp-gated-release-control-plane   1/1     Running   3 (32h ago)   66d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kube-system          kube-proxy-2jmqz                                            1/1     Running   1 (41d ago)   66d     172.19.0.3    owasp-gated-release-worker2         <none>           <none>
+kube-system          kube-proxy-vfg4d                                            1/1     Running   1 (41d ago)   66d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kube-system          kube-proxy-xx94c                                            1/1     Running   1 (41d ago)   66d     172.19.0.4    owasp-gated-release-worker          <none>           <none>
+kube-system          kube-scheduler-owasp-gated-release-control-plane            1/1     Running   3 (32h ago)   66d     172.19.0.2    owasp-gated-release-control-plane   <none>           <none>
+kyverno              kyverno-admission-controller-8447fbd4d4-mjbxs               1/1     Running   0             5h59m   10.244.1.36   owasp-gated-release-worker          <none>           <none>
+kyverno              kyverno-background-controller-7489fd7988-sfplf              1/1     Running   3 (32h ago)   12d     10.244.1.5    owasp-gated-release-worker          <none>           <none>
+kyverno              kyverno-cleanup-controller-5b99ccbbb5-9xn4f                 1/1     Running   4 (32h ago)   12d     10.244.1.3    owasp-gated-release-worker          <none>           <none>
+kyverno              kyverno-reports-controller-594d5d588c-dhbb5                 1/1     Running   5 (32h ago)   12d     10.244.1.4    owasp-gated-release-worker          <none>           <none>
+local-path-storage   local-path-provisioner-75f7fc7dc5-hvt4f                     1/1     Running   7 (32h ago)   66d     10.244.0.2    owasp-gated-release-control-plane   <none>           <none>
+monitoring           alertmanager-kps-alertmanager-0                             2/2     Running   0             6h57m   10.244.1.28   owasp-gated-release-worker          <none>           <none>
+monitoring           kps-operator-7d45dbb6b6-d7v2g                               1/1     Running   0             6h57m   10.244.1.26   owasp-gated-release-worker          <none>           <none>
+monitoring           monitoring-grafana-64d788776c-jqbp7                         3/3     Running   0             6h48m   10.244.1.31   owasp-gated-release-worker          <none>           <none>
+monitoring           monitoring-kube-state-metrics-6d96cdfc79-k2xgb              1/1     Running   0             6h57m   10.244.1.25   owasp-gated-release-worker          <none>           <none>
+monitoring           prometheus-kps-prometheus-0                                 2/2     Running   0             6h57m   10.244.2.12   owasp-gated-release-worker2         <none>           <none>
+
+## hardened claims-api image (spec, then running imageID)
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7
+claims-api-f87d456f9-cp48x  ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7
+
+## kubectl get policyexceptions.policies.kyverno.io -A
+NAMESPACE           NAME                 AGE
+policy-exceptions   vulnerable-fixture   12d
+
+## policies
+NAME                                                                     AGE   READY
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged        12d   true
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app    47h   true
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit   12d   true
+
+NAME                                                                        AGE     READY
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature   6h40m   true
