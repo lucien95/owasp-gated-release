@@ -234,7 +234,7 @@ def main() -> None:
     else:
         preview = ""
     rep = Report()
-    if git("rev-parse", "main") != sha:
+    if not preview and git("rev-parse", "main") != sha:
         rep.notes.append("local main differs from origin/main; images are pinned to origin/main")
     if not exists_in("origin/main", canonical_path):
         rep.errors.append(f"canonical page not on main yet: {canonical_path}")
