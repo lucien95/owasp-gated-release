@@ -23,13 +23,24 @@ What it does to the Markdown, because Medium cannot follow it otherwise:
   diagram standard every diagram is drawn in Lucid; Mermaid is only the collapsed text
   version (CLAUDE.md, Diagrams).
 - Tables -> short bullet lists (Medium has no tables).
-- A first line "Originally published on GitHub: <canonical URL>" and a footer linking
-  the repository.
+- The page starts with the H1 title (Medium takes the first line as the story title),
+  then the subtitle (the italic line right under the H1, if any), then "Originally
+  published on GitHub: <canonical URL>". A footer links the repository.
+- A link whose target starts with TODO is kept as it is and reported: it marks a value
+  the maintainer still has to supply (for example the YouTube channel URL).
+
+Before publishing: set the custom story link (More settings → Advanced Settings) and the SEO title/description.
+The build prints them from the draft's front matter.
 
 Optional front matter at the top of a docs/medium/ draft:
     ---
-    title: The title shown in the browser tab
+    title: The title shown in the browser tab (the H1 is the story title)
+    title_alt: A second title option
     canonical: docs/architecture/README.md
+    seo_title: SEO title (More settings, SEO settings)
+    seo_description: SEO description, under 160 characters (the build fails otherwise)
+    slug: custom-story-link (More settings, Advanced Settings, Customize story link)
+    topics: Topic one, Topic two, ... (at most 5, the build fails otherwise)
     ---
 canonical defaults to the source page itself.
 """
@@ -171,6 +182,9 @@ def rewrite_urls(body: str, src_dir: str, sha: str, canonical_url: str, rep: Rep
         attr, url = m.group(1), html.unescape(m.group(2))
         if re.match(r"^[a-z][a-z0-9+.-]*:", url, re.I):  # http(s):, mailto:, ...
             return m.group(0)
+        if url.startswith("TODO"):  # a value still to be supplied: keep it visible, report it
+            rep.notes.append(f"unresolved link {url}: supply it before publishing")
+            return m.group(0)
         if url.startswith("#"):
             new = canonical_url + url
             rep.notes.append(f"in-page link {url} -> GitHub page (Medium has no anchors)")
@@ -200,6 +214,8 @@ def rewrite_urls(body: str, src_dir: str, sha: str, canonical_url: str, rep: Rep
 def paste_risks(body: str) -> list[str]:
     """Constructs in the built HTML that Medium's editor is known to flatten or drop."""
     risks = []
+    if "TODO" in body:
+        risks.append("the page still contains TODO: resolve it before publishing")
     if re.search(r"<h[3-6][ >]", body):
         risks.append("headings below level 2 (Medium has two heading sizes; H3+ may flatten)")
     if re.search(r"<(ul|ol)>(?:(?!</\1>).)*<(ul|ol)>", body, re.S):
@@ -243,6 +259,27 @@ def main() -> None:
     body = markdown.markdown(md_text, extensions=["fenced_code", "sane_lists"], output_format="html")
     body = rewrite_urls(body, src.parent.as_posix(), sha, canonical_url, rep)
 
+    # The first line must be the H1 (Medium's story title); then the subtitle, if the next
+    # element is an italic-only paragraph; then the "Originally published on GitHub" line.
+    origin = (f'<p><em>Originally published on GitHub: <a href="{html.escape(canonical_url, quote=True)}">'
+              f'{html.escape(canonical_url)}</a></em></p>')
+    if preview:
+        origin += (f'\n<p style="background:#fde68a;padding:.5rem"><strong>PREVIEW, do not publish:</strong> '
+                   f'images pinned to unmerged commit {sha[:7]}. Rebuild with <code>make medium CH={page}</code> after the merge.</p>')
+    m = re.match(r"\s*<h1>.*?</h1>\n?(?:<p><em>(?:(?!</p>).)*</em></p>\n?)?", body, re.S)
+    if not m:
+        rep.errors.append("the page must start with an H1 title (Medium uses the first line as the title)")
+        body = origin + "\n" + body
+    else:
+        body = body[: m.end()].rstrip("\n") + "\n" + origin + "\n" + body[m.end():]
+
+    settings = {k: meta.get(k, "") for k in ("title_alt", "seo_title", "seo_description", "slug", "topics")}
+    if settings["seo_description"] and len(settings["seo_description"]) >= 160:
+        rep.errors.append(f"seo_description is {len(settings['seo_description'])} characters; Medium shows under 160")
+    topics = [t.strip() for t in settings["topics"].split(",") if t.strip()]
+    if len(topics) > 5:
+        rep.errors.append(f"{len(topics)} topics; Medium allows 5")
+
     title = meta.get("title") or (re.search(r"^# (.+)$", text, re.M) or [None, page])[1]
     doc = f"""<!DOCTYPE html>
 <html lang="en">
@@ -252,8 +289,6 @@ def main() -> None:
 <style>body{{max-width:44rem;margin:2rem auto;padding:0 1rem;font:18px/1.6 Georgia,serif}}img{{max-width:100%}}pre{{overflow:auto;background:#f4f4f4;padding:.75rem}}code{{font-size:.9em}}</style>
 </head>
 <body>
-{f'<p style="background:#fde68a;padding:.5rem"><strong>PREVIEW, do not publish:</strong> images pinned to unmerged commit {sha[:7]}. Rebuild with <code>make medium CH={page}</code> after the merge.</p>' if preview else ''}
-<p><em>Originally published on GitHub: <a href="{html.escape(canonical_url, quote=True)}">{html.escape(canonical_url)}</a></em></p>
 {body}
 <hr>
 <p><em>Code, evidence and every chapter: <a href="{REPO_URL}">{REPO_URL}</a>. Independent lab on a local kind cluster; results are lab measurements.</em></p>
@@ -267,6 +302,14 @@ def main() -> None:
     print(f"medium: {src} -> {out}")
     print(f"  canonical: {canonical_url}")
     print(f"  images pinned to {'PREVIEW commit' if preview else 'origin/main'} {sha}")
+    if any(settings.values()):
+        print("  before publishing (More settings):")
+        if settings["title_alt"]:
+            print(f"    title option 2:  {settings['title_alt']}")
+        print(f"    SEO title:       {settings['seo_title'] or '(not set)'}")
+        print(f"    SEO description: {settings['seo_description'] or '(not set)'} [{len(settings['seo_description'])} chars]")
+        print(f"    story link:      {settings['slug'] or '(not set)'}")
+        print(f"    topics:          {', '.join(topics) or '(not set)'}")
     for n in rep.notes:
         print(f"  note: {n}")
     for r in paste_risks(body):

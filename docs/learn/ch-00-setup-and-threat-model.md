@@ -15,6 +15,7 @@ Security work that starts with tools tends to protect the wrong things. This cha
 
 - **Pre-commit hook.** A script Git runs on your machine before it records a commit. Ours runs Gitleaks, which refuses the commit if it finds something that looks like a password or key. It works like a metal detector at the door: cheap, fast, and it stops the obvious mistakes before they leave the building.
 - **kind (Kubernetes in Docker).** Runs a real Kubernetes cluster as Docker containers on your laptop. Each "node" is a container. It is not production, but it behaves like Kubernetes where it matters for this course: admission control, RBAC, and network policy.
+  > **Correction (2026-12-29):** not network policy. kind's default network plugin, kindnet (Step 3), does not enforce NetworkPolicy, which is why [Chapter 4](ch-04-harden-the-cluster.md) deferred it. The sentence above is kept as first published.
 - **Threat model.** A short written answer to four questions: what are we building, what can go wrong, what will we do about it, and did we do a good job? Writing it first keeps the later chapters honest.
 
 ## Before you start

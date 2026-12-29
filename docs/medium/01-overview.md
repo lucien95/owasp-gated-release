@@ -1,6 +1,6 @@
 ---
 title: Signing Proves Where an Image Came From, Not That It's Safe
-canonical: docs/architecture/README.md
+canonical: docs/medium/01-overview.md
 ---
 # Signing Proves Where an Image Came From, Not That It's Safe
 
