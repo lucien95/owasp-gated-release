@@ -15,7 +15,7 @@ KPS_CHART_SHA256 := 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe63
 MON_DIR := infrastructure/k8s/monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno policies argocd monitoring release secrets vulnerable hardened dast alerts
+.PHONY: help up down status kyverno policies argocd monitoring release secrets vulnerable hardened dast alerts medium
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -150,3 +150,10 @@ dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
 
 alerts: ## List the alerts Alertmanager holds right now (Chapter 10)
 	@./scripts/alerts.sh
+
+medium: ## Build a paste-ready Medium page: make medium CH=<page> (docs/medium/ or docs/learn/) -> build/medium/<page>.html
+	@test -n "$(CH)" || { echo "usage: make medium CH=<page>, e.g. make medium CH=01-overview"; exit 1; }
+	@# Local, git-ignored .venv only; no global installs. Exact pinned file (--require-hashes).
+	@test -x .venv/bin/python || python3 -m venv .venv
+	@.venv/bin/python -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-medium.txt
+	.venv/bin/python scripts/medium_build.py $(CH)

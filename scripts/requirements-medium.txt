@@ -1,0 +1,4 @@
+# scripts/medium_build.py only. Installed into the local, git-ignored .venv by `make medium`
+# (never globally), with --require-hashes so only this exact file is accepted.
+markdown==3.11.5 \
+    --hash=sha256:4bf779938bcae68e41a4dafe94d1162e15ceb29ef2812d2507642c82bc608151
