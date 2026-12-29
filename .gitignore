@@ -26,6 +26,9 @@ htmlcov/
 *.tfplan
 crash.log
 
+# Local build output, never committed: make dast reports (build/dast/), Medium paste files (build/medium/)
+build/
+
 # Editors and OS
 .vscode/
 .idea/

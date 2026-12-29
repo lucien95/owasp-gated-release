@@ -11,9 +11,11 @@ Before tagging: reproduce from a clean clone (D-019) and record the result as ev
 - `make policies`: applies the four admission policies and the one scoped exception. It retries only while Kyverno's webhook times out right after `make kyverno`; a real deny fails at once. Before this, README "Run it" built a cluster with no admission policies.
 - `make hardened` waits for each Deployment Argo CD creates (`kubectl wait --for=create`), then for Postgres over TCP, before seeding.
 - Hardened db readiness probe checks TCP (127.0.0.1), not the Unix socket, so 'ready' means the app can connect.
-- README step 2 waits for the vulnerable db over TCP before seeding. That db deliberately has no readiness probe (Chapter 1).
+- The vulnerable db is waited for over TCP before seeding (first in README step 2, now inside `make vulnerable`). That db deliberately has no readiness probe (Chapter 1).
 - Prerequisite: kubectl v1.31.0 or newer (`wait --for=create`; CHANGELOG-1.31, PR #125868).
-- Fresh-cluster reproduction on the maintainer's laptop, in [`docs/evidence/release/`](docs/evidence/release/fresh-cluster-summary.md): 6 runs from `make down`, 5 failures with their causes and fixes (webhook not serving yet; Deployment not created yet; `wait --for=create` with two names; vulnerable db not listening yet; hardened readiness probe passing before TCP), then every step passed, including the DAST gate. Not yet the clean-clone reproduction above.
+- `make vulnerable`: the Chapter 1 deploy of the vulnerable app as one target (build, kind load, namespace, `make secrets`, apply, wait for Postgres over TCP, seed); README step 2 is now this one command. The fixture in `infrastructure/k8s/vulnerable/` and `apps/vulnerable/` is unchanged.
+- `make dast` writes its reports to `build/dast/` (git-ignored) instead of `docs/evidence/ch-08/zap/`, so a local scan no longer rewrites the committed Chapter 8 evidence.
+- Fresh-cluster reproduction on the maintainer's laptop, in [`docs/evidence/release/`](docs/evidence/release/fresh-cluster-summary.md): 6 runs from `make down`, 5 failures with their causes and fixes (webhook not serving yet; Deployment not created yet; `wait --for=create` with two names; vulnerable db not listening yet; hardened readiness probe passing before TCP), then every step passed, including the DAST gate. Run 7 passed with `make vulnerable` and verified the hardened db probe on the live cluster. Not yet the clean-clone reproduction above.
 
 ## ch-10 — Observe and operate (2026-12-28)
 
