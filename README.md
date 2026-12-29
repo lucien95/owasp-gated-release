@@ -52,18 +52,34 @@ Each finished chapter becomes a Git tag (`ch-00` … `ch-11`) that you can check
 
 Local kind cluster on your laptop: no cloud account, no cost. Run `make help` to list every target.
 
-1. Cluster, platform and the hardened app:
+Prerequisites: Docker, [kind](https://kind.sigs.k8s.io/), Helm, Python 3, and **kubectl v1.31.0 or newer**: `make hardened` uses `kubectl wait --for=create`, added in v1.31.0 ([CHANGELOG-1.31](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.31.md), [PR #125868](https://github.com/kubernetes/kubernetes/pull/125868)). Last run end to end on a fresh cluster with kind v0.33.0, kubectl v1.38.0, Helm v4.3.3 and Docker 28.5.1 ([fresh-cluster reproduction](docs/evidence/release/fresh-cluster-summary.md)).
+
+1. Cluster, admission policies, platform and the hardened app:
 
    ```sh
    make up          # create the three-node kind cluster
    make kyverno     # admission policy engine (pinned)
+   make policies    # the admission policies and their one scoped exception
    make argocd      # Argo CD (pinned, checksum-checked)
    make release     # hand the hardened app to Argo CD
    make hardened    # its generated secrets and seed data
    make monitoring  # Prometheus, Alertmanager, Grafana and the Kyverno alerts
    ```
 
-2. Deploy the vulnerable app by hand as in [Chapter 1](docs/learn/ch-01-meet-the-vulnerable-app.md), then run `make secrets` to create its database password.
+2. The vulnerable app, by hand as in [Chapter 1](docs/learn/ch-01-meet-the-vulnerable-app.md) (Steps 4a and 4b), with its database password created before the pods can start:
+
+   ```sh
+   docker build -t claims-api:vulnerable apps/vulnerable
+   kind load docker-image claims-api:vulnerable --name owasp-gated-release
+   kubectl apply -f infrastructure/k8s/vulnerable --context kind-owasp-gated-release
+   make secrets
+   kubectl rollout status deploy/db -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
+   kubectl rollout status deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
+   # The vulnerable db deliberately has no readiness probe (see Chapter 1), so "rolled out" does not
+   # mean Postgres is accepting connections. Wait for Postgres itself over TCP, for at most 180 s:
+   sh -c 'end=$(( $(date +%s) + 180 )); until kubectl --context kind-owasp-gated-release exec -n claims-vulnerable deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$(date +%s)" -lt "$end" ] || { echo "Postgres not ready after 180 s"; exit 1; }; sleep 2; done'
+   kubectl exec deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release -- python -m app.seed
+   ```
 
 3. Scan both apps with OWASP ZAP, logged in. This needs both apps running:
 

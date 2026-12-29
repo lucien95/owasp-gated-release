@@ -1,0 +1,141 @@
+Fresh-cluster reproduction on the maintainer's laptop. Started 2026-12-29T02:46:01Z. Git commit cdad153 (branch fix/make-policies).
+Tools: kind v0.33.0 go1.27.0 darwin/arm64; kubectl v1.38.0; v4.3.3+gcd79a89; docker 28.5.1
+
+================================================================
+== 0 make down: make down
+== start 2026-12-29T02:46:01Z
+================================================================
+kind delete cluster --name owasp-gated-release
+Deleting cluster "owasp-gated-release" ...
+Deleted nodes: ["owasp-gated-release-worker" "owasp-gated-release-control-plane" "owasp-gated-release-worker2"]
+== end 2026-12-29T02:46:05Z  PASS  4s
+
+================================================================
+== 1.1 make up: make up
+== start 2026-12-29T02:46:05Z
+================================================================
+Creating cluster "owasp-gated-release" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+Set kubectl context to "kind-owasp-gated-release"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-owasp-gated-release
+
+Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
+node/owasp-gated-release-control-plane condition met
+node/owasp-gated-release-worker condition met
+node/owasp-gated-release-worker2 condition met
+== end 2026-12-29T02:46:38Z  PASS  33s
+
+================================================================
+== 1.2 make kyverno: make kyverno
+== start 2026-12-29T02:46:38Z
+================================================================
+namespace/kyverno created
+serviceaccount/kyverno-admission-controller created
+serviceaccount/kyverno-background-controller created
+serviceaccount/kyverno-cleanup-controller created
+serviceaccount/kyverno-reports-controller created
+configmap/kyverno created
+configmap/kyverno-metrics created
+customresourcedefinition.apiextensions.k8s.io/cleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clustercleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/globalcontextentries.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/updaterequests.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/ephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/policyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/deletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/generatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/imagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/mutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespaceddeletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedgeneratingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedimagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedmutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedvalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/validatingpolicies.policies.kyverno.io created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller:core created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller:view created
+role.rbac.authorization.k8s.io/kyverno:admission-controller created
+role.rbac.authorization.k8s.io/kyverno:background-controller created
+role.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+role.rbac.authorization.k8s.io/kyverno:reports-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+service/kyverno-svc created
+service/kyverno-svc-metrics created
+service/kyverno-background-controller-metrics created
+service/kyverno-cleanup-controller created
+service/kyverno-cleanup-controller-metrics created
+service/kyverno-reports-controller-metrics created
+deployment.apps/kyverno-admission-controller created
+deployment.apps/kyverno-background-controller created
+deployment.apps/kyverno-cleanup-controller created
+deployment.apps/kyverno-reports-controller created
+kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-owasp-gated-release
+deployment.apps/kyverno-admission-controller condition met
+deployment.apps/kyverno-background-controller condition met
+deployment.apps/kyverno-cleanup-controller condition met
+deployment.apps/kyverno-reports-controller condition met
+deployment.apps/kyverno-admission-controller patched
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+deployment "kyverno-admission-controller" successfully rolled out
+== end 2026-12-29T02:47:23Z  PASS  45s
+
+================================================================
+== 1.3 make policies: make policies
+== start 2026-12-29T02:47:23Z
+================================================================
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/policies/
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged created
+namespace/policy-exceptions created
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app created
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit created
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature created
+Error from server (InternalError): error when creating "infrastructure/k8s/policies/exception-vulnerable-fixture.yaml": Internal error occurred: failed calling webhook "kyverno-svc.kyverno.svc": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/celexception/validate?timeout=10s": context deadline exceeded
+make: *** [policies] Error 1
+== end 2026-12-29T02:47:33Z  FAIL (exit 2)  10s
+STOPPED at 1.3 make policies
