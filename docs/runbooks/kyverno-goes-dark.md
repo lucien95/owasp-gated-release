@@ -87,7 +87,7 @@ A pod admitted while Kyverno was dark stays running after Kyverno returns: admis
 
 ## Known gaps
 
-- **Detection, not prevention.** In the drills the alert took 91 s and 110 s; anyone could have deployed anything in that window. Prevention means restricting who can scale Kyverno or delete policies (RBAC), which this lab does not do yet.
+- **Detection, not prevention.** In the drills the alert took 91 to 131 s; anyone could have deployed anything in that window. Prevention means restricting who can scale Kyverno or delete policies (RBAC), which this lab does not do yet.
 - **Nobody is paged.** Alertmanager holds the alert, but no receiver (email, chat, pager) is configured: in this lab, "notified" means it shows in `make alerts` and Grafana.
 - **The fix is manual.** Policies are not managed by Argo CD, so nothing restores a deleted policy automatically.
 - **If the monitoring stack is down too,** nothing fires. `Watchdog` must always be active; its absence is the signal, but nothing outside the cluster watches for that absence yet.
