@@ -8,6 +8,12 @@ The flagship as a whole: a deliberately vulnerable expense-claims API, eleven pl
 
 Before tagging: reproduce from a clean clone (D-019) and record the result as evidence.
 
+- `make policies`: applies the four admission policies and the one scoped exception. It retries only while Kyverno's webhook times out right after `make kyverno`; a real deny fails at once. Before this, README "Run it" built a cluster with no admission policies.
+- `make hardened` waits for each Deployment Argo CD creates (`kubectl wait --for=create`), then for Postgres over TCP, before seeding.
+- README step 2 waits for the vulnerable db over TCP before seeding. That db deliberately has no readiness probe (Chapter 1).
+- Prerequisite: kubectl v1.31.0 or newer (`wait --for=create`; CHANGELOG-1.31, PR #125868).
+- Fresh-cluster reproduction on the maintainer's laptop, in [`docs/evidence/release/`](docs/evidence/release/fresh-cluster-summary.md): 6 runs from `make down`, 5 failures with their causes and fixes (webhook not serving yet; Deployment not created yet; `wait --for=create` with two names; vulnerable db not listening yet; hardened readiness probe passing before TCP), then every step passed, including the DAST gate. Not yet the clean-clone reproduction above.
+
 ## ch-10 — Observe and operate (2026-12-28)
 
 - Prometheus, Alertmanager and Grafana (kube-prometheus-stack 96.2.2, checksum-checked), every pod within the cluster's own policies.
