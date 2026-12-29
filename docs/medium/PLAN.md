@@ -4,10 +4,10 @@ Thirteen articles on the maintainer's own Medium profile, [medium.com/@tanyiluci
 
 ## How each article is made
 
-1. The canonical source is the GitHub page: the chapter page in `docs/learn/` for articles 3–13, `docs/architecture/README.md` for article 1 and `docs/evidence/release/fresh-cluster-summary.md` for article 2. Articles 1 and 2 get a draft in `docs/medium/` because no single page tells their story; the chapter articles are built straight from `docs/learn/`.
+1. The canonical source is the GitHub page: the chapter page in `docs/learn/` for articles 3–13, `docs/architecture/README.md` for article 1 and `docs/evidence/release/fresh-cluster-summary.md` for article 2. Every article has a draft in `docs/medium/` (`NN-<name>.md`), written from its canonical page; the draft's front matter holds the title options, SEO title and description, story link and topics.
 2. Build the paste-ready page with `make medium CH=<page>`. It writes `build/medium/<page>.html` (git-ignored) and prints what may not survive the paste.
 3. Open the page in a browser, select all, copy, and paste into a new Medium story.
-4. In the story settings, set the canonical link to the GitHub URL on the page's first line.
+4. In the story settings, set the canonical link to the GitHub URL under the subtitle, and (More settings → Advanced Settings) the custom story link and the SEO title and description that `make medium` prints.
 5. Images are pinned to the `main` commit at build time, so any new image must be merged first, or the build fails. Rebuild after merging.
 
 Rules for every article (from CLAUDE.md):
@@ -17,15 +17,20 @@ Rules for every article (from CLAUDE.md):
 
 ## Cadence
 
-**Weekly, on Tuesdays,** starting the first Tuesday after the pipeline is merged.
+**Daily at 09:00 ET** (America/New_York), from 2026-12-30.
 
-**Every date below is PROPOSED.** None is scheduled on Medium.
+Status of each article:
+- **PUBLISHED**: live on Medium, with its link.
+- **SCHEDULED**: only after the maintainer has confirmed the schedule in Medium.
+- **PLANNED**: everything else.
 
-The videos are in the git-ignored `media/` folder, and none is published yet. Each article names the final edit that matches it.
+The videos are in the git-ignored `media/` folder, and none is published yet. Each article names the final edit that matches it. The YouTube channel link is not yet in the repository: drafts carry `TODO-youtube-channel-url`, and `make medium` reports it.
 
 ## The articles
 
-### 1. The whole release path in one picture — PROPOSED 2027-01-05
+### 1. Signing Proves Where an Image Came From, Not That It's Safe — PUBLISHED 2026-12-29
+
+- **Live:** https://medium.com/p/7788fde8cba4
 
 - **Draft:** [`01-overview.md`](01-overview.md). Canonical: `docs/architecture/README.md`.
 - **Hook:** How one commit becomes a running pod in a deliberately vulnerable lab, and the four places where it can be stopped.
@@ -38,9 +43,9 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - ADR-0009, ADR-0012, ADR-0013
 - **YouTube:** none. The series trailer `ch-01/01-00-intro` could link here.
 
-### 2. Kubernetes said ready. It wasn't. — PROPOSED 2027-01-12
+### 2. Kubernetes said ready. It wasn't. — PLANNED 2026-12-30 09:00 ET
 
-- **Draft:** not yet written. Canonical: `docs/evidence/release/fresh-cluster-summary.md`.
+- **Draft:** [`02-ready-is-not-ready.md`](02-ready-is-not-ready.md). Canonical: `docs/evidence/release/fresh-cluster-summary.md`.
 - **Hook:** Seven rebuilds from `make down` on the maintainer's laptop, and five times "ready" did not mean what the next step assumed. The five failures:
   - the Kyverno webhook was not serving yet;
   - a Deployment was not created yet;
@@ -53,35 +58,35 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - `fresh-cluster-summary.md` (causes, the isolated `--for=create` tests, the PR #14 verification)
 - **YouTube:** none.
 
-### 3. Setup and threat model — PROPOSED 2027-01-19
+### 3. Setup and threat model (ch-00) — PLANNED 2026-12-31 09:00 ET
 
-- **Page:** `docs/learn/ch-00-setup-and-threat-model.md`
+- **Draft:** [`03-setup-and-threat-model.md`](03-setup-and-threat-model.md). Canonical: `docs/learn/ch-00-setup-and-threat-model.md`.
 - **Hook:** A protected repository, a three-node Kubernetes cluster on a laptop for $0, and a written list of the attacks this project will stop.
 - **Evidence:** `docs/evidence/ch-00/` (Gitleaks on all files, tool versions, `kind create`, nodes, `make up`/`status`/`down`).
 - **YouTube:** only a raw clip, `ch-00/00-03-kind-create-cluster` (needs a trim); no edited episode.
 
-### 4. Meet the vulnerable app — PROPOSED 2027-01-26
+### 4. Meet the vulnerable app (ch-01) — PLANNED 2027-01-01 09:00 ET
 
-- **Page:** `docs/learn/ch-01-meet-the-vulnerable-app.md`
+- **Draft:** [`04-meet-the-vulnerable-app.md`](04-meet-the-vulnerable-app.md). Canonical: `docs/learn/ch-01-meet-the-vulnerable-app.md`.
 - **Hook:** Eleven planted flaws across all ten OWASP Top 10:2025 categories, broken by hand, and a basic pipeline still gives the app a green tick.
 - **Evidence:** `docs/evidence/ch-01/` (54 files, one set per step and attack), `VULNERABILITIES.md`.
 - **YouTube:** `ch-01/01-tour` (code tour) and `01-00-intro` (trailer), plus one short per attack, each with a Short: `01-05-sqli`, `-idor`, `-forge`, `-failopen`, `-debug`, `-noexp`, `-md5`, `-selfapprove`, `-rce`, `-deps`.
 
-### 5. Secrets and code gates — PROPOSED 2027-02-02
+### 5. Secrets and code gates (ch-02) — PLANNED 2027-01-02 09:00 ET
 
 - **Page:** `docs/learn/ch-02-secrets-and-code-gates.md`
 - **Hook:** A scanner that passes is not enough; the pipeline proves on every run that it still catches the planted flaws it should catch.
 - **Evidence:** `docs/evidence/ch-02/` (secrets run, Semgrep baseline and own rules, expected detections in CI and test).
 - **YouTube:** `ch-02/02-01-precommit`, `ch-02/02-02-semgrep` (and Shorts).
 
-### 6. Dependencies, images and SBOM — PROPOSED 2027-02-09
+### 6. Dependencies, images and SBOM (ch-03) — PLANNED 2027-01-03 09:00 ET
 
 - **Page:** `docs/learn/ch-03-dependencies-images-sbom.md`
 - **Hook:** A dependency that is never imported still ships. Scan what is actually inside the image, and list it.
 - **Evidence:** `docs/evidence/ch-03/` (Trivy baseline, expected findings).
 - **YouTube:** `ch-03/03-01-trivy` (and Short).
 
-### 7. Harden the cluster — PROPOSED 2027-02-16
+### 7. Harden the cluster (ch-04) — PLANNED 2027-01-04 09:00 ET
 
 - **Page:** `docs/learn/ch-04-harden-the-cluster.md`
 - **Hook:** The cluster itself refuses root, privileged and unbounded pods. And it fails open, silently, when the policy engine is scaled to zero.
@@ -92,28 +97,28 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - fail open when scaled to zero
 - **YouTube:** `ch-04/04-01-cluster-says-no`, `ch-04/04-02-bouncer` (and Shorts).
 
-### 8. Fix it — PROPOSED 2027-02-23
+### 8. Fix it (ch-05) — PLANNED 2027-01-05 09:00 ET
 
 - **Page:** `docs/learn/ch-05-fix-it.md`
 - **Hook:** Every Chapter 1 attack becomes a test that fails against the hardened app and still succeeds against the vulnerable one.
 - **Evidence:** `docs/evidence/ch-05/` (attack tests on both apps, hardened deploy, live attack replay).
 - **YouTube:** `ch-05/05-01-fix-it` (and Short).
 
-### 9. Sign and prove — PROPOSED 2027-03-02
+### 9. Sign and prove (ch-06) — PLANNED 2027-01-06 09:00 ET
 
 - **Page:** `docs/learn/ch-06-sign-and-prove.md`
 - **Hook:** No private key anywhere. Same pod, two images: signed is allowed, unsigned from the same repository is denied.
 - **Evidence:** `docs/evidence/ch-06/` (CI sign and verify, signed deploy, allowed vs denied).
 - **YouTube:** `ch-06/06-01-signed-vs-unsigned` (and Short).
 
-### 10. The release decision and GitOps — PROPOSED 2027-03-09
+### 10. The release decision and GitOps (ch-07) — PLANNED 2027-01-07 09:00 ET
 
 - **Page:** `docs/learn/ch-07-release-decision-and-gitops.md`
 - **Hook:** A release is a one-line pull request, and even a cluster admin cannot change the app by hand.
 - **Evidence:** `docs/evidence/ch-07/` (Argo CD install, the handover and refused bypass, change through Git, release PR).
 - **YouTube:** `ch-07/07-01-refused-vs-git` (and Short).
 
-### 11. Test the running app (DAST) — PROPOSED 2027-03-16
+### 11. Test the running app (DAST) (ch-08) — PLANNED 2027-01-08 09:00 ET
 
 - **Page:** `docs/learn/ch-08-test-the-running-app.md`
 - **Hook:** The first ZAP scan came back green on an app with a known SQL injection. The gate now has to find it.
@@ -125,7 +130,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - gate passes after fix
 - **YouTube:** `ch-08/08-01-green-scan` (and Short).
 
-### 12. Attack the pipeline — PROPOSED 2027-03-23
+### 12. Attack the pipeline (ch-09) — PLANNED 2027-01-09 09:00 ET
 
 - **Page:** `docs/learn/ch-09-attack-the-pipeline.md`
 - **Hook:** Two attacks on my own pipeline: one failed, one got a SQL-injectable image signed. Then the gap was closed and the attack replayed.
@@ -137,7 +142,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - a flaky check blocks the merge
 - **YouTube:** `ch-09/09-01-signed-and-admitted` (and Short).
 
-### 13. Observe and operate — PROPOSED 2027-03-30
+### 13. Observe and operate (ch-10) — PLANNED 2027-01-10 09:00 ET
 
 - **Page:** `docs/learn/ch-10-observe-and-operate.md`
 - **Hook:** The cluster tells you when its own security layer stops working: alerts fired within about two minutes (91–131 s over three drills).
