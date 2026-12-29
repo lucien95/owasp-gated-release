@@ -53,7 +53,7 @@ spec:
           # timed out because the vulnerable manifests had no such check).
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "claims", "-d", "claims"]
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "claims", "-d", "claims"]
             periodSeconds: 5
           volumeMounts:
             - name: data
