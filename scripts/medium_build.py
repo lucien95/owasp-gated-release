@@ -13,9 +13,15 @@ What it does to the Markdown, because Medium cannot follow it otherwise:
 - Images -> https://raw.githubusercontent.com/<repo>/<sha>/<path>, pinned to the current
   origin/main commit, so a published article's images never change afterwards. Every
   image must already exist in that commit, or the build fails.
-- Mermaid blocks -> the matching PNG from docs/architecture/img/ (matched by identical
-  source with a block in docs/architecture/README.md); otherwise dropped, with a visible
-  note pointing to the GitHub page.
+- Medium never gets an SVG (it does not accept them): <name>.svg -> <name>@2x.png, the
+  2x render of the same file, which must sit next to it (CLAUDE.md, Diagrams).
+- A <details> block whose summary mentions Mermaid (the collapsed text version of a
+  diagram) is dropped: the diagram itself is already in the article as an image. Other
+  <details> blocks are unwrapped (Medium cannot collapse anything).
+- Mermaid blocks -> the old mermaid-cli PNG in docs/architecture/img/0N-*.png, only if
+  the block is identical to the source those PNGs were rendered from (the README as of
+  the last commit that changed them), so a corrected diagram never gets a stale picture;
+  otherwise dropped, with a visible note pointing to the GitHub page.
 - Tables -> short bullet lists (Medium has no tables).
 - A first line "Originally published on GitHub: <canonical URL>" and a footer linking
   the repository.
@@ -46,6 +52,7 @@ REPO_URL = f"https://github.com/{REPO}"
 ARCH_README = "docs/architecture/README.md"
 ARCH_IMG_DIR = "docs/architecture/img"
 
+DETAILS = re.compile(r"^\s*<details>\s*$")
 FENCE = re.compile(r"^(```|~~~)\s*([\w-]*)\s*$")
 TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
@@ -111,13 +118,31 @@ class Report:
 
 def convert_blocks(md: str, canonical_url: str, rep: Report) -> str:
     """Replace mermaid blocks and tables (outside code fences) with Medium-safe Markdown."""
-    arch_blocks = mermaid_blocks(Path(ARCH_README).read_text())
-    arch_imgs = sorted(p.name for p in Path(ARCH_IMG_DIR).glob("*.png"))
+    arch_imgs = sorted(p.name for p in Path(ARCH_IMG_DIR).glob("0[1-9]-*.png"))
+    arch_blocks: list[str] = []
+    if arch_imgs:  # the README as it was when those PNGs were last rendered
+        rendered_at = git("log", "-1", "--format=%H", "--", *(f"{ARCH_IMG_DIR}/{n}" for n in arch_imgs))
+        if rendered_at:
+            arch_blocks = mermaid_blocks(git("show", f"{rendered_at}:{ARCH_README}"))
     out: list[str] = []
     lines = md.splitlines()
     i = 0
     while i < len(lines):
         line = lines[i]
+        if DETAILS.match(line):  # find the matching </details>
+            j, depth = i + 1, 1
+            while j < len(lines) and depth:
+                depth += bool(DETAILS.match(lines[j])) - bool(re.match(r"^\s*</details>\s*$", lines[j]))
+                j += 1
+            inner = lines[i + 1 : j - 1]
+            summary = inner[0] if inner and "<summary>" in inner[0] else ""
+            if "mermaid" in summary.lower():
+                rep.notes.append(f"dropped collapsed block: {re.sub('<[^>]+>', '', summary).strip()}")
+                lines[i:j] = []
+            else:
+                lines[i:j] = inner[1:] if summary else inner
+                rep.notes.append("unwrapped a <details> block (Medium cannot collapse)")
+            continue
         m = FENCE.match(line)
         if m:  # a fenced block: copy verbatim, unless it is mermaid
             lang, body, j = m.group(2), [], i + 1
@@ -182,6 +207,10 @@ def rewrite_urls(body: str, src_dir: str, sha: str, canonical_url: str, rep: Rep
         path, _, frag = url.partition("#")
         repo_path = resolve(path)
         if attr == "src":
+            if repo_path.endswith(".svg"):  # Medium does not accept SVG
+                png = repo_path[: -len(".svg")] + "@2x.png"
+                rep.notes.append(f"SVG {repo_path} -> {png}")
+                repo_path = png
             if not exists_in(sha, repo_path):
                 rep.errors.append(f"image not in main@{sha[:7]}: {repo_path} (merge it first; images are pinned)")
             new = f"{RAW}{sha}/{repo_path}"
@@ -202,6 +231,8 @@ def paste_risks(body: str) -> list[str]:
         risks.append("headings below level 2 (Medium has two heading sizes; H3+ may flatten)")
     if re.search(r"<(ul|ol)>(?:(?!</\1>).)*<(ul|ol)>", body, re.S):
         risks.append("nested lists (Medium has one list level)")
+    if re.search(r'src="[^"]*\.svg"', body):
+        risks.append("an SVG image survived conversion (Medium does not accept SVG)")
     if "<table" in body:
         risks.append("a table survived conversion")
     n_img = len(re.findall(r"<img ", body))

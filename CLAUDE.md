@@ -32,10 +32,15 @@ lab. Accuracy of every public claim matters more than speed.
 - `media/` is git-ignored (videos, thumbnails). Never commit it.
 
 ## Diagrams
-- Source of truth: Mermaid in `docs/architecture/README.md` (GitHub renders it).
-- Lucid documents are presentation copies for articles and video:
-  1. System context — 6cfa1632-9b05-47ba-b99e-f2fb8f162100
-  2. Release path — f2e2dfbe-240c-45a9-842a-b28742f70599
-  3. Trust boundaries — cf59f762-8e2c-4014-bbd9-62862b322e83
-  4. Monitoring loop — cfa9bc2d-f4f5-4a01-aee2-6b527b331c34
-- When the Mermaid changes, update the Lucid copy and the exported PNG together.
+- Every diagram is a native Lucid document in the SignalDesk style:
+  - white cards 230x90 with #9AA0A6 1px borders;
+  - #E8A317 2px amber only for security controls and the signed-digest path;
+  - #F2F3F5 panels with tab titles;
+  - Inter;
+  - connectors #5F6368;
+  - runtime components as official project icons with a small caption below.
+- SVG wherever SVG renders (GitHub, cloudwithlucien.com). A 2x PNG rendered from that
+  SVG only where SVG is not supported (Medium, LinkedIn, social cards).
+- Caption every diagram "Drawn in Lucidchart from the repository's … docs."
+- Mermaid stays only as a collapsed text version.
+- Lucid document: 47114e45-e0c5-4b1f-ac1f-9456b9e4de19
