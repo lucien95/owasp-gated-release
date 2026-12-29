@@ -18,10 +18,10 @@ What it does to the Markdown, because Medium cannot follow it otherwise:
 - A <details> block whose summary mentions Mermaid (the collapsed text version of a
   diagram) is dropped: the diagram itself is already in the article as an image. Other
   <details> blocks are unwrapped (Medium cannot collapse anything).
-- Mermaid blocks -> the old mermaid-cli PNG in docs/architecture/img/0N-*.png, only if
-  the block is identical to the source those PNGs were rendered from (the README as of
-  the last commit that changed them), so a corrected diagram never gets a stale picture;
-  otherwise dropped, with a visible note pointing to the GitHub page.
+- Any other Mermaid block fails the build, and so does any image under
+  docs/architecture/img/ that is not a Lucid SVG (e.g. an old mermaid-cli PNG). Under the
+  diagram standard every diagram is drawn in Lucid; Mermaid is only the collapsed text
+  version (CLAUDE.md, Diagrams).
 - Tables -> short bullet lists (Medium has no tables).
 - A first line "Originally published on GitHub: <canonical URL>" and a footer linking
   the repository.
@@ -36,6 +36,7 @@ canonical defaults to the source page itself.
 from __future__ import annotations
 
 import html
+import os
 import posixpath
 import re
 import subprocess
@@ -49,7 +50,6 @@ BLOB = f"https://github.com/{REPO}/blob/main/"
 TREE = f"https://github.com/{REPO}/tree/main/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/"
 REPO_URL = f"https://github.com/{REPO}"
-ARCH_README = "docs/architecture/README.md"
 ARCH_IMG_DIR = "docs/architecture/img"
 
 DETAILS = re.compile(r"^\s*<details>\s*$")
@@ -91,39 +91,14 @@ def split_front_matter(text: str) -> tuple[dict[str, str], str]:
     return meta, text
 
 
-def mermaid_blocks(md: str) -> list[str]:
-    """Mermaid sources in document order, whitespace-normalised for matching."""
-    blocks, cur, inside = [], [], False
-    for line in md.splitlines():
-        m = FENCE.match(line)
-        if m and not inside and m.group(2) == "mermaid":
-            inside, cur = True, []
-        elif m and inside and not m.group(2):
-            blocks.append(normalise(cur))
-            inside = False
-        elif inside:
-            cur.append(line)
-    return blocks
-
-
-def normalise(lines: list[str]) -> str:
-    return "\n".join(l.rstrip() for l in lines).strip()
-
-
 class Report:
     def __init__(self) -> None:
         self.notes: list[str] = []
         self.errors: list[str] = []
 
 
-def convert_blocks(md: str, canonical_url: str, rep: Report) -> str:
-    """Replace mermaid blocks and tables (outside code fences) with Medium-safe Markdown."""
-    arch_imgs = sorted(p.name for p in Path(ARCH_IMG_DIR).glob("0[1-9]-*.png"))
-    arch_blocks: list[str] = []
-    if arch_imgs:  # the README as it was when those PNGs were last rendered
-        rendered_at = git("log", "-1", "--format=%H", "--", *(f"{ARCH_IMG_DIR}/{n}" for n in arch_imgs))
-        if rendered_at:
-            arch_blocks = mermaid_blocks(git("show", f"{rendered_at}:{ARCH_README}"))
+def convert_blocks(md: str, rep: Report) -> str:
+    """Drop the collapsed Mermaid text version, fail on any other Mermaid, tables -> bullet lists."""
     out: list[str] = []
     lines = md.splitlines()
     i = 0
@@ -150,14 +125,10 @@ def convert_blocks(md: str, canonical_url: str, rep: Report) -> str:
                 body.append(lines[j])
                 j += 1
             if lang == "mermaid":
-                src = normalise(body)
-                if src in arch_blocks and arch_blocks.index(src) < len(arch_imgs):
-                    img = arch_imgs[arch_blocks.index(src)]
-                    out += ["", f"![Diagram: {img[3:-4].replace('-', ' ')}](/{ARCH_IMG_DIR}/{img})", ""]
-                    rep.notes.append(f"mermaid block -> {ARCH_IMG_DIR}/{img}")
-                else:
-                    out += ["", f"> **Diagram not included here.** It is drawn in Mermaid on the GitHub page: [{canonical_url}]({canonical_url})", ""]
-                    rep.notes.append("mermaid block with no matching PNG: dropped, note left in the text")
+                rep.errors.append(
+                    f"Mermaid block at line {i + 1}: diagrams must be the Lucid SVG; Mermaid is "
+                    "allowed only inside <details><summary>Text version (Mermaid)</summary> (CLAUDE.md, Diagrams)"
+                )
             else:
                 out += [line, *body, lines[j] if j < len(lines) else ""]
             i = j + 1
@@ -207,6 +178,8 @@ def rewrite_urls(body: str, src_dir: str, sha: str, canonical_url: str, rep: Rep
         path, _, frag = url.partition("#")
         repo_path = resolve(path)
         if attr == "src":
+            if repo_path.startswith(ARCH_IMG_DIR + "/") and not repo_path.endswith(".svg"):
+                rep.errors.append(f"diagram image {repo_path}: use the Lucid SVG; Medium gets its @2x.png (CLAUDE.md, Diagrams)")
             if repo_path.endswith(".svg"):  # Medium does not accept SVG
                 png = repo_path[: -len(".svg")] + "@2x.png"
                 rep.notes.append(f"SVG {repo_path} -> {png}")
@@ -251,14 +224,22 @@ def main() -> None:
     meta, text = split_front_matter(src.read_text())
     canonical_path = meta.get("canonical", src.as_posix())
     canonical_url = BLOB + canonical_path
-    sha = git("rev-parse", "origin/main")
+    # PIN=<commit> (make medium ... PIN=...) is for previewing a branch before it merges: the
+    # page then carries a PREVIEW banner and must be rebuilt from main before publishing.
+    preview = os.environ.get("MEDIUM_PIN", "").strip()
+    sha = git("rev-parse", preview or "origin/main")
+    if preview and sha != git("rev-parse", "origin/main"):
+        if subprocess.run(["git", "branch", "-r", "--contains", sha], capture_output=True, text=True).stdout.strip() == "":
+            sys.exit(f"medium: PIN {preview} is not on any pushed branch; raw.githubusercontent.com cannot serve it")
+    else:
+        preview = ""
     rep = Report()
     if git("rev-parse", "main") != sha:
         rep.notes.append("local main differs from origin/main; images are pinned to origin/main")
     if not exists_in("origin/main", canonical_path):
         rep.errors.append(f"canonical page not on main yet: {canonical_path}")
 
-    md_text = convert_blocks(text, canonical_url, rep)
+    md_text = convert_blocks(text, rep)
     body = markdown.markdown(md_text, extensions=["fenced_code", "sane_lists"], output_format="html")
     body = rewrite_urls(body, src.parent.as_posix(), sha, canonical_url, rep)
 
@@ -271,6 +252,7 @@ def main() -> None:
 <style>body{{max-width:44rem;margin:2rem auto;padding:0 1rem;font:18px/1.6 Georgia,serif}}img{{max-width:100%}}pre{{overflow:auto;background:#f4f4f4;padding:.75rem}}code{{font-size:.9em}}</style>
 </head>
 <body>
+{f'<p style="background:#fde68a;padding:.5rem"><strong>PREVIEW, do not publish:</strong> images pinned to unmerged commit {sha[:7]}. Rebuild with <code>make medium CH={page}</code> after the merge.</p>' if preview else ''}
 <p><em>Originally published on GitHub: <a href="{html.escape(canonical_url, quote=True)}">{html.escape(canonical_url)}</a></em></p>
 {body}
 <hr>
@@ -284,7 +266,7 @@ def main() -> None:
 
     print(f"medium: {src} -> {out}")
     print(f"  canonical: {canonical_url}")
-    print(f"  images pinned to origin/main {sha}")
+    print(f"  images pinned to {'PREVIEW commit' if preview else 'origin/main'} {sha}")
     for n in rep.notes:
         print(f"  note: {n}")
     for r in paste_risks(body):

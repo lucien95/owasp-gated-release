@@ -30,7 +30,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 - **Draft:** [`01-overview.md`](01-overview.md). Canonical: `docs/architecture/README.md`.
 - **Hook:** How one commit becomes a running pod in a deliberately vulnerable lab, and the four places where it can be stopped.
 - **Evidence:**
-  - `docs/architecture/img/01`–`04` (PNG)
+  - `docs/architecture/img/architecture.svg` (Lucid; Medium gets `architecture@2x.png`). The trust-boundary and monitoring diagrams belong to articles 7 (Ch 4) and 13 (Ch 10), to be drawn in Lucid later.
   - `docs/evidence/ch-04/04-03`, `04-05`, `04-06`, `04-09`
   - `ch-06/06-03`, `ch-07/07-02`, `07-04`
   - `ch-09/09-01`, `09-02`, `09-03`
