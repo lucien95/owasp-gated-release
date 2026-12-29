@@ -1,0 +1,26 @@
+# 10-05 Drill 1 again (recorded for the Chapter 10 video): same break, a slower alert
+# Source: scripts/drill_kyverno_dark.sh admission, kind cluster, 2026-12-28 20:44-20:48 UTC
+# (OBS recording media/ch-10/2026-12-28 15-43-56.mp4, kept on the Mac).
+
+== Before: active alerts
+   Watchdog
+== 20:44:01 BREAK (admission)
+deployment.apps/kyverno-admission-controller scaled
+== Waiting for KyvernoAdmissionControllerDown (checking every 10 s, up to 300 s)
+== 20:46:12 ALERT: KyvernoAdmissionControllerDown active after 131 s
+== Active alerts now:
+   KyvernoAdmissionControllerDown
+   KyvernoResourceWebhookMissing
+   Watchdog
+== 20:46:12 RESTORE (admission)
+deployment.apps/kyverno-admission-controller scaled
+deployment "kyverno-admission-controller" successfully rolled out
+== 20:47:43 CLEARED: KyvernoAdmissionControllerDown resolved 91 s after restore
+== After: active alerts
+   Watchdog
+
+# Same drill, 131 s instead of 91 s (10-02). Both are under the 180 s target. The spread is
+# expected: up to 30 s until kube-state-metrics is next scraped, up to 30 s until the rule is next
+# evaluated, the 60 s `for:`, a second evaluation to confirm, and the drill's own 10 s polling.
+# Worst case is therefore about 160 s; the target keeps a margin over it. Public wording: "within
+# about two minutes", not "in 91 seconds".

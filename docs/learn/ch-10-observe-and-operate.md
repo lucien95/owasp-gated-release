@@ -71,7 +71,7 @@ Four series; only `Watchdog`.
 == 20:02:40 CLEARED: KyvernoAdmissionControllerDown resolved 64 s after restore
 ```
 
-The vanishing webhook from Chapter 4 is now caught. Evidence: [10-02](../evidence/ch-10/10-02-drill-admission-controller-to-zero.txt).
+The vanishing webhook from Chapter 4 is now caught. A re-run for the video took 131 s: the time varies with when the next scrape and rule evaluation happen (worst case about 160 s), so the honest figure is "within about two minutes" ([10-05](../evidence/ch-10/10-05-drill-admission-rerun-for-video.txt)). Evidence: [10-02](../evidence/ch-10/10-02-drill-admission-controller-to-zero.txt).
 
 ### Step 4: Drill 2, the signature policy deleted
 
@@ -94,7 +94,7 @@ Kyverno's health alerts stayed quiet, correctly: Kyverno was up, it just had not
 ## Break it, catch it, fix it, prove it
 
 1. **Break it:** Kyverno to zero; the signature policy deleted.
-2. **Catch it:** an alert in 91 s and 110 s (target: under 3 minutes).
+2. **Catch it:** an alert in 91–131 s (three drills; target: under 3 minutes).
 3. **Fix it:** the runbook's two commands.
 4. **Prove it:** the alerts clear; only `Watchdog` remains.
 
@@ -114,7 +114,7 @@ Kyverno's health alerts stayed quiet, correctly: Kyverno was up, it just had not
 
 ## Known limits
 
-- **Detection, not prevention:** for 91–110 s, and until someone acts, anything is admitted. Restricting who can scale Kyverno or delete policies (RBAC) is not done.
+- **Detection, not prevention:** for 91–131 s, and until someone acts, anything is admitted. Restricting who can scale Kyverno or delete policies (RBAC) is not done.
 - **Nobody is paged:** no Alertmanager receiver is configured.
 - **Restore is manual:** policies are not managed by Argo CD.
 - **Nothing outside the cluster watches `Watchdog`.**
@@ -124,7 +124,7 @@ Kyverno's health alerts stayed quiet, correctly: Kyverno was up, it just had not
 
 - [x] Monitoring runs within the cluster's own policies
 - [x] Three alerts read real metrics and stay quiet when healthy
-- [x] Kyverno at zero: alert in 91 s
+- [x] Kyverno at zero: alert in 91 s, and 131 s in a re-run ([10-05](../evidence/ch-10/10-05-drill-admission-rerun-for-video.txt))
 - [x] Signature policy deleted: alert in 110 s
 - [x] A runbook for both
 
@@ -133,7 +133,7 @@ Kyverno's health alerts stayed quiet, correctly: Kyverno was up, it just had not
 1. Why can't Kyverno's own metrics tell you that Kyverno is stopped?
 2. What does `absent()` detect that `== 0` does not?
 3. Why does `KyvernoPolicyMissing` fire in drill 2 while the health alerts stay quiet?
-4. What could an attacker do in the 91 seconds before the alert, and what would prevent it?
+4. What could an attacker do in the one to two minutes before the alert, and what would prevent it?
 5. What is `Watchdog` for?
 
 ## Clean up

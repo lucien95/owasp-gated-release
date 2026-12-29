@@ -49,10 +49,10 @@ The dangerous failure here is not a crash (Kyverno then fails closed, as Chapter
 
 ## Consequences
 
-- Measured: 91 s (admission controller at zero) and 110 s (signature policy deleted) to an active alert; cleared 64 s and 30 s after the fix (evidence 10-02, 10-03).
+- Measured: 91 s and, in a re-run, 131 s (admission controller at zero), and 110 s (signature policy deleted) to an active alert; cleared 30–91 s after the fix (evidence 10-02, 10-03, 10-05). The spread comes from scrape and evaluation intervals plus `for: 1m`; worst case about 160 s.
 - Grafana's first memory limit (256 Mi) was OOM-killed; raised to 512 Mi after measuring. The stack uses about 1.07 GiB in total.
 - Runbook: [`docs/runbooks/kyverno-goes-dark.md`](../runbooks/kyverno-goes-dark.md).
-- **Limit:** detection, not prevention: for those 91–110 s, and until someone acts, anything is admitted. Restricting who can scale Kyverno or delete policies (RBAC) is not done.
+- **Limit:** detection, not prevention: for those 91–131 s, and until someone acts, anything is admitted. Restricting who can scale Kyverno or delete policies (RBAC) is not done.
 - **Limit:** no receiver: Alertmanager holds the alert, nobody is paged.
 - **Limit:** policies are not managed by Argo CD; a deleted policy is restored by hand.
 - **Limit:** nothing outside the cluster checks that `Watchdog` is still firing.
