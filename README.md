@@ -50,7 +50,19 @@ Each finished chapter becomes a Git tag (`ch-00` … `ch-11`) that you can check
 
 ## Run it
 
-Not yet. Chapter 0 adds `make up`, which creates a local cluster on your laptop. No cloud account and no cost.
+Local kind cluster on your laptop: no cloud account, no cost. Run `make help` to list every target.
+
+```sh
+make up          # create the three-node kind cluster
+make kyverno     # admission policy engine (pinned)
+make argocd      # Argo CD (pinned, checksum-checked)
+make release     # hand the hardened app to Argo CD
+make hardened    # its generated secrets and seed data
+make monitoring  # Prometheus, Alertmanager, Grafana and the Kyverno alerts
+make dast        # ZAP scan of both apps, logged in
+```
+
+The vulnerable app is deployed by hand as in [Chapter 1](docs/learn/ch-01-meet-the-vulnerable-app.md), then `make secrets` creates its database password. `make status` shows the nodes, `make alerts` lists active alerts, and `make down` deletes everything.
 
 ## Scope and honesty
 
