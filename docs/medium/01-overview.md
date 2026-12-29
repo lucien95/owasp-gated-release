@@ -1,10 +1,10 @@
 ---
-title: The whole release path in one picture
+title: Signing Proves Where an Image Came From, Not That It's Safe
 canonical: docs/architecture/README.md
 ---
-# The whole release path in one picture
+# Signing Proves Where an Image Came From, Not That It's Safe
 
-*How one commit becomes a running pod in a deliberately vulnerable lab, and the four places where it can be stopped.*
+*A lab release path from pull request to Kubernetes pod: four places it can stop a bad image, and the test it failed first*
 
 This series is about one small system: an expense-claims API with eleven planted vulnerabilities ([VULNERABILITIES.md](/VULNERABILITIES.md)), a hardened copy of the same API, and a release path that is supposed to refuse the first and ship the second. Everything runs on a local kind cluster on a laptop, at no cost. It is an independent lab: no production users, no real traffic, and the attacks are simulated.
 
