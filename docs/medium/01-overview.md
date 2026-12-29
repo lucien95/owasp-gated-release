@@ -8,17 +8,21 @@ canonical: docs/architecture/README.md
 
 This series is about one small system: an expense-claims API with eleven planted vulnerabilities ([VULNERABILITIES.md](/VULNERABILITIES.md)), a hardened copy of the same API, and a release path that is supposed to refuse the first and ship the second. Everything runs on a local kind cluster on a laptop, at no cost. It is an independent lab: no production users, no real traffic, and the attacks are simulated.
 
-Before the chapters go into detail, here is the whole thing in four pictures. Each one answers a different question, and each claim below links to the file in the repository that shows it happening.
+Before the chapters go into detail, here is the whole thing in one picture. The four sections below each explain one part of it, and each claim links to the file in the repository that shows it happening.
+
+![The release path on GitHub (top) and the runtime in a kind cluster on the laptop (bottom). Amber marks the security controls and the signed-digest path.](../architecture/img/architecture.svg)
+
+*Drawn in Lucidchart from the repository's architecture docs.*
 
 ## 1. Who and what is involved
 
-![System context](../architecture/img/01-system-context.png)
+*In the picture: the whole of it. The top panel is GitHub, the bottom panel is the cluster.*
 
-A maintainer changes code through pull requests. GitHub Actions builds, scans and signs images and pushes them to GHCR; Sigstore records the signatures. Inside the cluster, Argo CD deploys from Git, Kyverno decides what may run, and Prometheus, Alertmanager and Grafana watch Kyverno itself. A simulated attacker sends HTTP requests to both apps.
+A maintainer changes code through pull requests. GitHub Actions builds, scans and signs images and pushes them to GHCR; the signature is stored in GHCR next to the image, and the signing is recorded in Sigstore's public Rekor transparency log. Inside the cluster, Argo CD deploys from Git, Kyverno decides what may run, and Prometheus, Alertmanager and Grafana watch Kyverno itself. A simulated attacker sends HTTP requests to both apps.
 
 ## 2. From a commit to a running pod
 
-![Release path](../architecture/img/02-release-path.png)
+*In the picture: the top panel, left to right along the first row, back along the second, then the amber "signed digest" line down to Argo CD, Kyverno and claims-hardened.*
 
 **Nothing reaches `main` without a pull request.** A ruleset requires the checks `gates`, `secrets` and `zizmor`, and a direct push is refused with `GH013` ([evidence 09-03](../evidence/ch-09/09-03-direct-push-rejected-by-ruleset.txt)).
 
@@ -32,7 +36,7 @@ That last check exists because of a failure. Before the ruleset, one direct push
 
 ## 3. Where each control sits
 
-![Trust boundaries](../architecture/img/03-trust-boundaries.png)
+*In the picture: the amber boxes (required checks, build and scan, keyless signing), Kyverno admission, and the "scoped exception" arrow to claims-vulnerable. The laptop's own check is not drawn.*
 
 **On the laptop,** Gitleaks runs before every commit.
 
@@ -44,7 +48,7 @@ That last check exists because of a failure. Before the ruleset, one direct push
 
 ## 4. Watching the policy engine from outside
 
-![Monitoring loop](../architecture/img/04-monitoring-loop.png)
+*In the picture: the Prometheus icon at the bottom, and its arrow up to Kyverno admission.*
 
 Kyverno has a quiet failure mode: scaled to zero, it fails open and the cluster admits what it would have refused ([evidence 04-09](../evidence/ch-04/04-09-fail-open-when-scaled-to-zero.txt)). Kyverno cannot report its own absence, so Prometheus watches for it from outside, through kube-state-metrics.
 

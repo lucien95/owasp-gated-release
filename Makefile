@@ -15,7 +15,7 @@ KPS_CHART_SHA256 := 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe63
 MON_DIR := infrastructure/k8s/monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno policies argocd monitoring release secrets vulnerable hardened dast alerts medium
+.PHONY: help up down status kyverno policies argocd monitoring release secrets vulnerable hardened dast alerts docs-venv medium diagrams
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -151,9 +151,22 @@ dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
 alerts: ## List the alerts Alertmanager holds right now (Chapter 10)
 	@./scripts/alerts.sh
 
-medium: ## Build a paste-ready Medium page: make medium CH=<page> (docs/medium/ or docs/learn/) -> build/medium/<page>.html
-	@test -n "$(CH)" || { echo "usage: make medium CH=<page>, e.g. make medium CH=01-overview"; exit 1; }
-	@# Local, git-ignored .venv only; no global installs. Exact pinned file (--require-hashes).
+# Docs tooling: local, git-ignored .venv only, no global installs. Exact versions and hashes
+# (scripts/requirements-docs.txt, --require-hashes). CairoSVG loads the cairo C library;
+# on macOS that is Homebrew's, found through DYLD_FALLBACK_LIBRARY_PATH.
+DOCS_PY := DYLD_FALLBACK_LIBRARY_PATH="$$(brew --prefix 2>/dev/null)/lib" .venv/bin/python -I
+
+docs-venv:
 	@test -x .venv/bin/python || python3 -m venv .venv
-	@.venv/bin/python -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-medium.txt
-	.venv/bin/python scripts/medium_build.py $(CH)
+	@.venv/bin/python -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-docs.txt
+
+medium: docs-venv ## Build a paste-ready Medium page: make medium CH=<page> [PIN=<commit>] -> build/medium/<page>.html
+	@test -n "$(CH)" || { echo "usage: make medium CH=<page>, e.g. make medium CH=01-overview"; exit 1; }
+	@# PIN=<pushed commit> previews an unmerged branch (PREVIEW banner); publish only from a build without PIN.
+	MEDIUM_PIN="$(PIN)" $(DOCS_PY) scripts/medium_build.py $(CH)
+
+diagrams: docs-venv ## Render every docs/architecture/img/*.svg to <name>@2x.png on white, for Medium/LinkedIn (CLAUDE.md, Diagrams)
+	@for f in docs/architecture/img/*.svg; do \
+	  out="$${f%.svg}@2x.png"; \
+	  $(DOCS_PY) -c 'import sys, cairosvg; cairosvg.svg2png(url=sys.argv[1], write_to=sys.argv[2], scale=2, background_color="white")' "$$f" "$$out" && echo "$$f -> $$out"; \
+	done

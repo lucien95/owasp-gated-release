@@ -1,10 +1,19 @@
 # Architecture
 
-Four views of the same system, for four questions. The diagrams are [Mermaid](https://mermaid.js.org/) source, so they render on GitHub and change through pull requests like the code. Polished renders for articles and videos are generated from these sources.
+<a href="img/architecture.svg"><img src="img/architecture.svg" width="100%" alt="Architecture. Release path on GitHub: pull request (direct push to main refused), required checks (tests, Semgrep, Trivy, ZAP, Gitleaks, zizmor), protected main, build once and scan (amd64 and arm64, Trivy), GHCR pushed by digest, keyless signing (Cosign and GitHub OIDC, identity hardened-ci.yml at main), a one-line release PR with the new digest, and the merge as the release decision. The signed digest goes to the runtime, a kind cluster on the laptop: Argo CD, the only deployer of the hardened app, applies it; Kyverno admission checks it was signed on main, no root and a memory limit; claims-hardened runs the signed digest. make vulnerable deploys claims-vulnerable (11 planted flaws, attack lab) by hand, admitted through a scoped exception, and a simulated attacker replays attacks and runs OWASP ZAP against it. Prometheus alerts within about two minutes (91–131 s over three drills) if Kyverno goes dark. Known gaps: one person can merge; Kyverno can be turned off (detected, not prevented)."></a>
+
+*Drawn in Lucidchart from the repository's architecture docs.* Select the diagram for the full-size view.
 
 Scope: an independent lab on a local kind cluster. Nothing here runs in production.
 
-## 1. System context: who and what is involved
+The known weak points, written down rather than hidden: a single maintainer can merge a pull request that weakens the pipeline (ADR-0012); Kyverno can still be switched off, which is detected in about two minutes but not prevented (ADR-0013); the vulnerable app runs in the cluster through a scoped exception (ADR-0010; mechanism: [infrastructure/k8s/policies/exception-vulnerable-fixture.yaml](../../infrastructure/k8s/policies/exception-vulnerable-fixture.yaml)).
+
+<details>
+<summary>Text version (Mermaid)</summary>
+
+The same system as four [Mermaid](https://mermaid.js.org/) views, for four questions. GitHub renders them, and they change through pull requests like the code.
+
+### 1. System context: who and what is involved
 
 ```mermaid
 flowchart LR
@@ -23,7 +32,8 @@ flowchart LR
   subgraph kind["kind cluster (laptop, $0)"]
     argo["Argo CD"]
     kyv["Kyverno<br/>admission policies"]
-    apps["claims-api<br/>vulnerable · hardened"]
+    hard["claims-hardened<br/>signed digest"]
+    vuln["claims-vulnerable<br/>attack-lab fixture"]
     mon["Prometheus · Alertmanager<br/>Grafana"]
   end
 
@@ -32,15 +42,18 @@ flowchart LR
   ci -- "push image" --> ghcr
   ci -- "keyless signature" --> sig
   argo -- "watches main" --> repo
-  argo -- "applies" --> apps
+  argo -- "applies" --> hard
+  dev -- "make vulnerable (by hand)" --> vuln
   kyv -- "verifies signature" --> sig
-  kyv -. "guards" .-> apps
+  kyv -. "guards" .-> hard
+  kyv -. "scoped exception" .-> vuln
   mon -. "watches" .-> kyv
-  att -- "HTTP attacks" --> apps
+  att -- "HTTP attacks" --> hard
+  att -- "HTTP attacks" --> vuln
   rev -- "reads code, ADRs, evidence" --> repo
 ```
 
-## 2. Release path: from a commit to a running pod
+### 2. Release path: from a commit to a running pod
 
 ```mermaid
 sequenceDiagram
@@ -70,7 +83,7 @@ sequenceDiagram
   A->>P: pod runs the signed digest
 ```
 
-## 3. Trust boundaries: where each control sits
+### 3. Trust boundaries: where each control sits
 
 ```mermaid
 flowchart TB
@@ -95,9 +108,7 @@ flowchart TB
   b1 --> b2 --> b3 --> b4
 ```
 
-The known weak points, written down rather than hidden: a single maintainer can merge a pull request that weakens the pipeline (ADR-0012); Kyverno can still be switched off, which is detected in about two minutes but not prevented (ADR-0013); the vulnerable app runs in the cluster through a scoped exception (ADR-0010).
-
-## 4. Watching the policy engine from outside
+### 4. Watching the policy engine from outside
 
 ```mermaid
 flowchart LR
@@ -117,6 +128,8 @@ flowchart LR
 
 Measured in drills: 91–131 s from the break to an active alert (evidence 10-02, 10-03, 10-05).
 
+</details>
+
 ## Decisions behind these views
 
-[ADR-0004](../adr/0004-separate-application-and-platform-pipelines.md) pipelines · [ADR-0008](../adr/0008-kyverno-admission-policies.md) admission · [ADR-0009](../adr/0009-keyless-signing-and-image-verification.md) signing · [ADR-0010](../adr/0010-gitops-release-path-with-argo-cd.md) GitOps · [ADR-0011](../adr/0011-authenticated-dast-gate-with-zap.md) DAST · [ADR-0012](../adr/0012-protect-main-and-lint-the-pipeline.md) ruleset and pipeline linting · [ADR-0013](../adr/0013-monitor-kyverno-from-outside.md) monitoring
+[ADR-0004](../adr/0004-separate-application-and-platform-pipelines.md) pipelines · [ADR-0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md) vulnerable fixture · [ADR-0008](../adr/0008-kyverno-admission-policies.md) admission · [ADR-0009](../adr/0009-keyless-signing-and-image-verification.md) signing · [ADR-0010](../adr/0010-gitops-release-path-with-argo-cd.md) GitOps · [ADR-0011](../adr/0011-authenticated-dast-gate-with-zap.md) DAST · [ADR-0012](../adr/0012-protect-main-and-lint-the-pipeline.md) ruleset and pipeline linting · [ADR-0013](../adr/0013-monitor-kyverno-from-outside.md) monitoring
