@@ -1,12 +1,12 @@
 # Fresh-cluster reproduction on the maintainer's laptop
 
-**Date:** 2026-12-29 (UTC). **What:** README "Run it", every step in order, from `make down` (an empty kind cluster) to `make dast`. **Result:** run 6 passed every step in 380 s; runs 1–5 failed and each failure led to one fix.
+**Date:** 2026-12-29 (UTC). **What:** README "Run it", every step in order, from `make down` (an empty kind cluster) to `make dast`. **Result:** runs 1–5 failed and each failure led to one fix; run 6 passed every step in 380 s. Run 7 (same day) passed every step in 372 s with `make vulnerable`, the new `make dast` output path, and the hardened db probe from PR #14 verified on the live cluster.
 
 What this is and is not:
 
 - The **cluster** was new each run: `make down`, then `make up`.
 - The **laptop** was not clean. Host caches were reused: Docker's build cache (every layer of `claims-api:vulnerable` was `CACHED`), images already on the host (ZAP), and the kube-prometheus-stack chart archive already in `infrastructure/k8s/monitoring/upstream/` (git-ignored; still checksum-checked by `make monitoring`). Argo CD's manifest was downloaded again and checksum-checked.
-- It ran from the working tree of branch `fix/make-policies` (base commit `cdad153`), with the fixes below not yet committed; each log's header lists the changed files. Those changes are committed in the same pull request as this file.
+- Runs 1–6 ran from the working tree of branch `fix/make-policies` (base commit `cdad153`); run 7 from branch `feat/make-vulnerable` (base commit `0e6a014`). In both cases the changes under test were not yet committed; each log's header lists the changed files. They were committed in the pull request that added each run's log.
 - One person, one machine. Not reproduced by anyone else, and not a clean clone.
 - Tools: kind v0.33.0, kubectl v1.38.0, Helm v4.3.3, Docker 28.5.1 (macOS, arm64).
 - Lab only: a local kind cluster, the attacks are simulated, and the DAST scan ran against the lab apps.
@@ -14,8 +14,36 @@ What this is and is not:
 ## The verified order (README "Run it")
 
 1. `make up` · `make kyverno` · `make policies` · `make argocd` · `make release` · `make hardened` · `make monitoring`
-2. Vulnerable app as in Chapter 1: `docker build` · `kind load` · `kubectl apply` · `make secrets` · both `rollout status` · wait for Postgres over TCP (at most 180 s) · seed
-3. `make dast`
+2. `make vulnerable`: the Chapter 1 deploy as one target: `docker build` · `kind load` · namespace · `make secrets` · the rest of `infrastructure/k8s/vulnerable/` · both `rollout status` · wait for Postgres over TCP (at most 180 s) · seed. Runs 1–6 used the same steps typed out in README step 2.
+3. `make dast` (reports to `build/dast/`, git-ignored, since run 7)
+
+## Run 7: passed, and PR #14 verified
+
+Log: [`fresh-cluster-run-7.txt`](fresh-cluster-run-7.txt). Started 2026-12-29T16:57:34Z. README "Run it" exactly as written on branch `feat/make-vulnerable`; Argo CD deployed the hardened app from `main` at `0e6a014` (the merge of PR #14).
+
+| Step | Command | Result | Duration |
+|---|---|---|---|
+| 0 | `make down` | pass | 2 s |
+| 1.1 | `make up` | pass | 29 s |
+| 1.2 | `make kyverno` | pass | 56 s |
+| 1.3 | `make policies` | pass (1 webhook retry, as in every run since run 2) | 16 s |
+| 1.4 | `make argocd` | pass | 46 s |
+| 1.5 | `make release` | pass | 0 s |
+| 1.6 | `make hardened` | pass (`Seeded 3 users and 3 claims.`) | 62 s |
+| 1.7 | `make monitoring` | pass | 50 s |
+| 2 | `make vulnerable` | pass: namespace, then `secret/db-credentials created`, then the workloads; TCP wait `no response` once, then accepting; `Seeded 3 users and 3 claims.` | 13 s |
+| 3 | `make dast` | pass: "DAST gate passed: the planted SQL injection is found in the vulnerable app; the hardened app has no High, no server errors, nothing unaccepted." | 98 s |
+
+**PR #14 on the live cluster:**
+
+- Readiness probe of the running `claims-hardened/db` Deployment: `{"exec":{"command":["pg_isready","-h","127.0.0.1","-U","claims","-d","claims"]},"failureThreshold":3,"periodSeconds":5,"successThreshold":1,"timeoutSeconds":1}`.
+- Argo CD: `Synced Healthy 0e6a01423e1d21c5b03f5de0ddfbbba6802affc1`.
+
+**The TCP wait in `make hardened`** looped **0 times**: Postgres answered on the first `pg_isready` (`127.0.0.1:5432 - accepting connections`). It also looped 0 times in run 6, under the old Unix-socket probe. Only run 5, before the wait existed, hit the race. The window is short (about 150 ms in run 5: socket-only from 03:33:18.215 to .372, per the db's own log, see the run 5 row below), so two zero-loop runs show the wait cost nothing; they do not show the probe change alone removes the race.
+
+**No tracked file modified by the run:** `git status` after the run listed only the branch's own uncommitted edits (`.gitignore`, `Makefile`, `README.md`) and the untracked `docs/RETROSPECTIVE.md`, the same as before the run. `make dast` wrote `hardened.html`, `hardened.json`, `rules.conf`, `vulnerable.html` and `vulnerable.json` to `build/dast/`; `docs/evidence/ch-08/zap/` was not touched.
+
+**End state:** 33 pods, all Running; hardened image `sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7` (unchanged); all four policies Ready; the one exception in place. The vulnerable image build was again fully cached.
 
 ## Run 6: passed
 
@@ -43,7 +71,7 @@ Log: [`fresh-cluster-run-6.txt`](fresh-cluster-run-6.txt). Started 2026-12-29T03
 
 Step 2.7 caught the race of run 4 in the act: Postgres was not yet listening on TCP when the rollout reported done.
 
-`make dast` writes its reports to `docs/evidence/ch-08/zap/` by default. Those four files were restored from Git after the run, so the Chapter 8 evidence is unchanged; the console summary of this scan is in the run 6 log.
+In run 6, `make dast` still wrote its reports to `docs/evidence/ch-08/zap/`. Those four files were restored from Git after the run, so the Chapter 8 evidence is unchanged; the console summary of this scan is in the run 6 log. Since run 7 the reports go to `build/dast/`.
 
 **Hardened image (spec and running pod):** `ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7`, the same digest as before `make down` ([`before-make-down.txt`](before-make-down.txt)). Kyverno's signature policy admitted it on the new cluster.
 
@@ -118,12 +146,13 @@ The two Postgres TCP waits were each tested before use: on a running db they ret
 - **No readiness probe added to the vulnerable db.** It would have fixed run 4 more simply, and it changed no published number: `trivy config infrastructure/k8s/vulnerable` (Trivy 0.76.2, the pipeline's version) gave the same 32 findings (6 high, 6 medium, 20 low) before and after, and `kyverno test infrastructure/k8s/policies/tests` gave the same 28 passing results. But Chapter 1 states that these manifests have "no readiness check", so the wait went into README step 2 instead and the fixture stays as Chapter 1 describes it.
 - **Policies before Argo CD and monitoring.** `make policies` runs right after `make kyverno`, so Argo CD, the monitoring stack, the hardened app and the vulnerable app all had to pass admission. `only-argocd-changes-hardened-app` did not block `make hardened`: the namespace apply, both Secret creations and the seed `exec` were allowed.
 
-## Known follow-ups
+## Follow-ups
 
-- `make vulnerable` target (absorbs the step-2 wait).
-- Hardened db probe → `pg_isready -h 127.0.0.1` (separate PR; verify with a fresh-cluster run after merge, since Argo CD deploys from main). Once verified, decide whether the `make hardened` wait stays as defence in depth.
+- Done in run 7: `make vulnerable` target (absorbs the step-2 wait).
+- Done in run 7: hardened db probe → `pg_isready -h 127.0.0.1` (PR #14), verified on the live cluster after merge. Still open: whether the `make hardened` wait stays as defence in depth (0 loops in runs 6 and 7; see run 7).
+- Done in run 7: `make dast` writes to `build/dast/` (git-ignored) instead of the committed Chapter 8 evidence.
 
 ## Files
 
 - [`before-make-down.txt`](before-make-down.txt): pods, hardened image digest, policies and exceptions of the previous cluster, saved before the first `make down`.
-- `fresh-cluster-run-1-failed.txt` … `fresh-cluster-run-5-failed.txt`, [`fresh-cluster-run-6.txt`](fresh-cluster-run-6.txt): full console output of each run.
+- `fresh-cluster-run-1-failed.txt` … `fresh-cluster-run-5-failed.txt`, [`fresh-cluster-run-6.txt`](fresh-cluster-run-6.txt), [`fresh-cluster-run-7.txt`](fresh-cluster-run-7.txt): full console output of each run.

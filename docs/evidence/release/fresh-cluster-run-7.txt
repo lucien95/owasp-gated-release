@@ -1,0 +1,756 @@
+Fresh-cluster reproduction on the maintainer's laptop (run 7). Started 2026-12-29T16:57:34Z. Git commit 0e6a014 (branch feat/make-vulnerable); Argo CD deploys from origin/main 0e6a014.
+Working-tree changes in this run (git status --short):  M .gitignore  M Makefile  M README.md ?? docs/RETROSPECTIVE.md 
+Tools: kind v0.33.0 go1.27.0 darwin/arm64; kubectl v1.38.0; helm v4.3.3+gcd79a89; docker 28.5.1
+
+================================================================
+== 0 make down: make down
+== start 2026-12-29T16:57:34Z
+================================================================
+kind delete cluster --name owasp-gated-release
+Deleting cluster "owasp-gated-release" ...
+Deleted nodes: ["owasp-gated-release-worker2" "owasp-gated-release-worker" "owasp-gated-release-control-plane"]
+== end 2026-12-29T16:57:36Z  PASS  2s
+
+================================================================
+== 1.1 make up: make up
+== start 2026-12-29T16:57:36Z
+================================================================
+Creating cluster "owasp-gated-release" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+Set kubectl context to "kind-owasp-gated-release"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-owasp-gated-release
+
+Have a nice day! 👋
+node/owasp-gated-release-control-plane condition met
+node/owasp-gated-release-worker condition met
+node/owasp-gated-release-worker2 condition met
+== end 2026-12-29T16:58:05Z  PASS  29s
+
+================================================================
+== 1.2 make kyverno: make kyverno
+== start 2026-12-29T16:58:05Z
+================================================================
+namespace/kyverno created
+serviceaccount/kyverno-admission-controller created
+serviceaccount/kyverno-background-controller created
+serviceaccount/kyverno-cleanup-controller created
+serviceaccount/kyverno-reports-controller created
+configmap/kyverno created
+configmap/kyverno-metrics created
+customresourcedefinition.apiextensions.k8s.io/cleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clustercleanuppolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/globalcontextentries.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/updaterequests.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/ephemeralreports.reports.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/clusterpolicyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/policyreports.wgpolicyk8s.io created
+customresourcedefinition.apiextensions.k8s.io/deletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/generatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/imagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/mutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespaceddeletingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedgeneratingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedimagevalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedmutatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/namespacedvalidatingpolicies.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/policyexceptions.policies.kyverno.io created
+customresourcedefinition.apiextensions.k8s.io/validatingpolicies.policies.kyverno.io created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:admission-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:background-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:cleanup-controller:core created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policies created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:policyreports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:reports created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:admin:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:rbac:view:updaterequests created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrole.rbac.authorization.k8s.io/kyverno:reports-controller:core created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:admission-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:background-controller:view created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+clusterrolebinding.rbac.authorization.k8s.io/kyverno:reports-controller:view created
+role.rbac.authorization.k8s.io/kyverno:admission-controller created
+role.rbac.authorization.k8s.io/kyverno:background-controller created
+role.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+role.rbac.authorization.k8s.io/kyverno:reports-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:admission-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:background-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:cleanup-controller created
+rolebinding.rbac.authorization.k8s.io/kyverno:reports-controller created
+service/kyverno-svc created
+service/kyverno-svc-metrics created
+service/kyverno-background-controller-metrics created
+service/kyverno-cleanup-controller created
+service/kyverno-cleanup-controller-metrics created
+service/kyverno-reports-controller-metrics created
+deployment.apps/kyverno-admission-controller created
+deployment.apps/kyverno-background-controller created
+deployment.apps/kyverno-cleanup-controller created
+deployment.apps/kyverno-reports-controller created
+kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s --context kind-owasp-gated-release
+deployment.apps/kyverno-admission-controller condition met
+deployment.apps/kyverno-background-controller condition met
+deployment.apps/kyverno-cleanup-controller condition met
+deployment.apps/kyverno-reports-controller condition met
+deployment.apps/kyverno-admission-controller patched
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "kyverno-admission-controller" rollout to finish: 1 old replicas are pending termination...
+deployment "kyverno-admission-controller" successfully rolled out
+== end 2026-12-29T16:59:01Z  PASS  56s
+
+================================================================
+== 1.3 make policies: make policies
+== start 2026-12-29T16:59:01Z
+================================================================
+./scripts/apply_with_webhook_retry.sh kind-owasp-gated-release infrastructure/k8s/policies/
+namespace/policy-exceptions created
+policyexception.policies.kyverno.io/vulnerable-fixture created
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app created
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit created
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature created
+Error from server (InternalError): error when creating "infrastructure/k8s/policies/disallow-root-and-privileged.yaml": Internal error occurred: failed calling webhook "validate-policy.kyverno.svc": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/policyvalidate?timeout=10s": context deadline exceeded
+Kyverno's webhook is not answering yet (attempt 1, 10 s). Retrying in 5 s.
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged created
+namespace/policy-exceptions unchanged
+policyexception.policies.kyverno.io/vulnerable-fixture unchanged
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app unchanged
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit unchanged
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature unchanged
+NAME                                                                     AGE   READY
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged        1s    
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app    6s    true
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit   6s    true
+
+NAME                                                                        AGE   READY
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature   6s    true
+NAMESPACE           NAME                 AGE
+policy-exceptions   vulnerable-fixture   6s
+== end 2026-12-29T16:59:17Z  PASS  16s
+
+================================================================
+== 1.4 make argocd: make argocd
+== start 2026-12-29T16:59:17Z
+================================================================
+curl -sSfL -o infrastructure/k8s/argocd/install/upstream/install.yaml https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+infrastructure/k8s/argocd/install/upstream/install.yaml: OK
+kubectl --context kind-owasp-gated-release create namespace argocd --dry-run=client -o yaml | kubectl --context kind-owasp-gated-release apply -f -
+namespace/argocd created
+kubectl --context kind-owasp-gated-release apply --server-side --force-conflicts -k infrastructure/k8s/argocd/install
+customresourcedefinition.apiextensions.k8s.io/applications.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/applicationsets.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/appprojects.argoproj.io serverside-applied
+serviceaccount/argocd-application-controller serverside-applied
+serviceaccount/argocd-applicationset-controller serverside-applied
+serviceaccount/argocd-dex-server serverside-applied
+serviceaccount/argocd-notifications-controller serverside-applied
+serviceaccount/argocd-redis serverside-applied
+serviceaccount/argocd-repo-server serverside-applied
+serviceaccount/argocd-server serverside-applied
+role.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-dex-server serverside-applied
+role.rbac.authorization.k8s.io/argocd-notifications-controller serverside-applied
+role.rbac.authorization.k8s.io/argocd-redis serverside-applied
+role.rbac.authorization.k8s.io/argocd-server serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+clusterrole.rbac.authorization.k8s.io/argocd-server serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-dex-server serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-notifications-controller serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-redis serverside-applied
+rolebinding.rbac.authorization.k8s.io/argocd-server serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-application-controller serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-applicationset-controller serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/argocd-server serverside-applied
+configmap/argocd-cm serverside-applied
+configmap/argocd-cmd-params-cm serverside-applied
+configmap/argocd-gpg-keys-cm serverside-applied
+configmap/argocd-notifications-cm serverside-applied
+configmap/argocd-rbac-cm serverside-applied
+configmap/argocd-ssh-known-hosts-cm serverside-applied
+configmap/argocd-tls-certs-cm serverside-applied
+secret/argocd-notifications-secret serverside-applied
+secret/argocd-secret serverside-applied
+service/argocd-application-controller serverside-applied
+service/argocd-applicationset-controller serverside-applied
+service/argocd-dex-server serverside-applied
+service/argocd-metrics serverside-applied
+service/argocd-notifications-controller-metrics serverside-applied
+service/argocd-redis serverside-applied
+service/argocd-repo-server serverside-applied
+service/argocd-server serverside-applied
+service/argocd-server-metrics serverside-applied
+deployment.apps/argocd-applicationset-controller serverside-applied
+deployment.apps/argocd-dex-server serverside-applied
+deployment.apps/argocd-notifications-controller serverside-applied
+deployment.apps/argocd-redis serverside-applied
+deployment.apps/argocd-repo-server serverside-applied
+deployment.apps/argocd-server serverside-applied
+statefulset.apps/argocd-application-controller serverside-applied
+networkpolicy.networking.k8s.io/argocd-application-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-applicationset-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-dex-server-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-notifications-controller-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-redis-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-repo-server-network-policy serverside-applied
+networkpolicy.networking.k8s.io/argocd-server-network-policy serverside-applied
+kubectl --context kind-owasp-gated-release rollout status statefulset/argocd-application-controller -n argocd --timeout=300s
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+kubectl --context kind-owasp-gated-release wait --for=condition=Available deployment --all -n argocd --timeout=300s
+deployment.apps/argocd-applicationset-controller condition met
+deployment.apps/argocd-dex-server condition met
+deployment.apps/argocd-notifications-controller condition met
+deployment.apps/argocd-redis condition met
+deployment.apps/argocd-repo-server condition met
+deployment.apps/argocd-server condition met
+== end 2026-12-29T17:00:03Z  PASS  46s
+
+================================================================
+== 1.5 make release: make release
+== start 2026-12-29T17:00:03Z
+================================================================
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/argocd/apps/
+application.argoproj.io/claims-hardened created
+appproject.argoproj.io/claims-release created
+== end 2026-12-29T17:00:03Z  PASS  0s
+
+================================================================
+== 1.6 make hardened: make hardened
+== start 2026-12-29T17:00:03Z
+================================================================
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/hardened/00-namespace.yaml
+namespace/claims-hardened created
+secret/db-credentials created
+secret/app-secrets created
+kubectl --context kind-owasp-gated-release wait --for=create deployment/db -n claims-hardened --timeout=180s
+deployment.apps/db condition met
+kubectl --context kind-owasp-gated-release wait --for=create deployment/claims-api -n claims-hardened --timeout=180s
+deployment.apps/claims-api condition met
+kubectl --context kind-owasp-gated-release rollout status deployment/db -n claims-hardened --timeout=180s
+Waiting for deployment "db" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db" successfully rolled out
+kubectl --context kind-owasp-gated-release rollout status deployment/claims-api -n claims-hardened --timeout=180s
+Waiting for deployment "claims-api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "claims-api" successfully rolled out
+end=$(( $(date +%s) + 180 )); until kubectl --context kind-owasp-gated-release exec -n claims-hardened deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$(date +%s)" -lt "$end" ] || { echo "Postgres not ready over TCP after 180 s"; exit 1; }; sleep 2; done
+127.0.0.1:5432 - accepting connections
+kubectl --context kind-owasp-gated-release exec -n claims-hardened deploy/claims-api -- python -m app.seed
+Seeded 3 users and 3 claims.
+== end 2026-12-29T17:01:05Z  PASS  62s
+
+================================================================
+== 1.7 make monitoring: make monitoring
+== start 2026-12-29T17:01:05Z
+================================================================
+infrastructure/k8s/monitoring/upstream/kube-prometheus-stack-96.2.2.tgz: OK
+kubectl --context kind-owasp-gated-release create namespace monitoring --dry-run=client -o yaml | kubectl --context kind-owasp-gated-release apply -f -
+namespace/monitoring created
+secret/grafana-admin created
+helm upgrade --install monitoring infrastructure/k8s/monitoring/upstream/kube-prometheus-stack-96.2.2.tgz \
+		--kube-context kind-owasp-gated-release -n monitoring -f infrastructure/k8s/monitoring/values.yaml --wait --timeout 10m
+Release "monitoring" does not exist. Installing it now.
+NAME: monitoring
+LAST DEPLOYED: Tue Dec 29 12:01:06 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=monitoring"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=monitoring" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Get your grafana admin user password by running:
+
+  kubectl get secret --namespace monitoring -l app.kubernetes.io/component=admin-secret -o jsonpath="{.items[0].data.admin-password}" | base64 --decode ; echo
+
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/monitoring/kyverno-goes-dark.yaml -f infrastructure/k8s/monitoring/kyverno-goes-dark-dashboard.yaml
+prometheusrule.monitoring.coreos.com/kyverno-goes-dark created
+configmap/kyverno-goes-dark-dashboard created
+== end 2026-12-29T17:01:55Z  PASS  50s
+
+================================================================
+== 2 make vulnerable: make vulnerable
+== start 2026-12-29T17:01:55Z
+================================================================
+docker build -t claims-api:vulnerable apps/vulnerable
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.44kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for mirror.gcr.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 235B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 902B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM mirror.gcr.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve mirror.gcr.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#5 DONE 0.0s
+
+#6 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#6 CACHED
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [5/5] COPY app ./app
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 exporting manifest sha256:a65580868bf382c4ba5e2ccc9ae3c74eb769c3a479ff531335039d6ff3d317ce done
+#10 exporting config sha256:c81b7be0832c107d6d4b2f93a0ed115379aa52cbf1c53c92ecd136799e58538c done
+#10 exporting attestation manifest sha256:c26e90c83e8125a67bd77a02a4859edc1e96ce9cdcd5d07794a2147343f197f3 done
+#10 exporting manifest list sha256:d6156034e0dbc68a2286fa6455a7060de0c32d97480ce6ca7d84dd458184811d done
+#10 naming to docker.io/library/claims-api:vulnerable done
+#10 unpacking to docker.io/library/claims-api:vulnerable done
+#10 DONE 0.0s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/j76ajhtx6q0qp7nubvi1x42dp
+kind load docker-image claims-api:vulnerable --name owasp-gated-release
+Image: "claims-api:vulnerable" with ID "sha256:d6156034e0dbc68a2286fa6455a7060de0c32d97480ce6ca7d84dd458184811d" not yet present on node "owasp-gated-release-worker2", loading...
+Image: "claims-api:vulnerable" with ID "sha256:d6156034e0dbc68a2286fa6455a7060de0c32d97480ce6ca7d84dd458184811d" not yet present on node "owasp-gated-release-worker", loading...
+Image: "claims-api:vulnerable" with ID "sha256:d6156034e0dbc68a2286fa6455a7060de0c32d97480ce6ca7d84dd458184811d" not yet present on node "owasp-gated-release-control-plane", loading...
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/vulnerable/00-namespace.yaml
+namespace/claims-vulnerable created
+secret/db-credentials created
+kubectl --context kind-owasp-gated-release apply -f infrastructure/k8s/vulnerable/
+namespace/claims-vulnerable unchanged
+deployment.apps/db created
+service/db created
+deployment.apps/claims-api created
+service/claims-api created
+kubectl --context kind-owasp-gated-release rollout status deploy/db -n claims-vulnerable --timeout=120s
+Waiting for deployment "db" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db" successfully rolled out
+kubectl --context kind-owasp-gated-release rollout status deploy/claims-api -n claims-vulnerable --timeout=120s
+deployment "claims-api" successfully rolled out
+end=$(( $(date +%s) + 180 )); until kubectl --context kind-owasp-gated-release exec -n claims-vulnerable deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$(date +%s)" -lt "$end" ] || { echo "Postgres not ready after 180 s"; exit 1; }; sleep 2; done
+127.0.0.1:5432 - no response
+command terminated with exit code 2
+127.0.0.1:5432 - accepting connections
+kubectl --context kind-owasp-gated-release exec -n claims-vulnerable deploy/claims-api -- python -m app.seed
+Seeded 3 users and 3 claims.
+== end 2026-12-29T17:02:08Z  PASS  13s
+
+================================================================
+== 3 make dast: make dast
+== start 2026-12-29T17:02:08Z
+================================================================
+=== vulnerable: reseed, port-forward :18001, scan
+Logged in as alice; scanning http://host.docker.internal:18001 with ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+2026-12-29 17:02:17,906 Number of Imported URLs: 12
+Total of 161 URLs
+PASS: Directory Browsing [0]
+PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
+PASS: Swagger UI Secret & Vulnerability Detector [100043]
+PASS: In Page Banner Information Leak [10009]
+PASS: Cookie No HttpOnly Flag [10010]
+PASS: Cookie Without Secure Flag [10011]
+PASS: Re-examine Cache-control Directives [10015]
+PASS: Cross-Domain JavaScript Source File Inclusion [10017]
+PASS: Content-Type Header Missing [10019]
+PASS: Anti-clickjacking Header [10020]
+PASS: Information Disclosure - Debug Error Messages [10023]
+PASS: Information Disclosure - Sensitive Information in URL [10024]
+PASS: Information Disclosure - Sensitive Information in HTTP Referrer Header [10025]
+PASS: Information Disclosure - Suspicious Comments [10027]
+PASS: Off-site Redirect [10028]
+PASS: Cookie Poisoning [10029]
+PASS: User Controllable Charset [10030]
+PASS: User Controllable HTML Element Attribute (Potential XSS) [10031]
+PASS: Viewstate [10032]
+PASS: Directory Browsing [10033]
+PASS: Heartbleed OpenSSL Vulnerability (Indicative) [10034]
+PASS: Strict-Transport-Security Header [10035]
+PASS: HTTP Server Response Header [10036]
+PASS: Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s) [10037]
+PASS: Content Security Policy (CSP) Header Not Set [10038]
+PASS: X-Backend-Server Header Information Leak [10039]
+PASS: Secure Pages Include Mixed Content [10040]
+PASS: HTTP to HTTPS Insecure Transition in Form Post [10041]
+PASS: HTTPS to HTTP Insecure Transition in Form Post [10042]
+PASS: User Controllable JavaScript Event (XSS) [10043]
+PASS: Big Redirect Detected (Potential Sensitive Information Leak) [10044]
+PASS: Source Code Disclosure - /WEB-INF Folder [10045]
+PASS: HTTPS Content Available via HTTP [10047]
+PASS: Remote Code Execution - Shell Shock [10048]
+PASS: Retrieved from Cache [10050]
+PASS: X-ChromeLogger-Data (XCOLD) Header Information Leak [10052]
+PASS: Cookie without SameSite Attribute [10054]
+PASS: CSP [10055]
+PASS: X-Debug-Token Information Leak [10056]
+PASS: Username Hash Found [10057]
+PASS: GET for POST [10058]
+PASS: X-AspNet-Version Response Header [10061]
+PASS: PII Disclosure [10062]
+PASS: Timestamp Disclosure [10096]
+PASS: Hash Disclosure [10097]
+PASS: Cross-Domain Misconfiguration [10098]
+PASS: User Agent Fuzzer [10104]
+PASS: Weak Authentication Method [10105]
+PASS: Reverse Tabnabbing [10108]
+PASS: Modern Web Application [10109]
+PASS: Authentication Request Identified [10111]
+PASS: Session Management Response Identified [10112]
+PASS: Verification Request Identified [10113]
+PASS: Script Served From Malicious Domain (polyfill) [10115]
+PASS: ZAP is Out of Date [10116]
+PASS: Absence of Anti-CSRF Tokens [10202]
+PASS: Private IP Disclosure [2]
+PASS: Heartbleed OpenSSL Vulnerability [20015]
+PASS: Source Code Disclosure - CVE-2012-1823 [20017]
+PASS: Remote Code Execution - CVE-2012-1823 [20018]
+PASS: External Redirect [20019]
+PASS: Server Side Technology Version with Known Vulnerabilities [20020]
+PASS: Session ID in URL Rewrite [3]
+PASS: Buffer Overflow [30001]
+PASS: Format String Error [30002]
+PASS: CRLF Injection [40003]
+PASS: Parameter Tampering [40008]
+PASS: Server Side Include [40009]
+PASS: Cross Site Scripting (Reflected) [40012]
+PASS: Cross Site Scripting (Persistent) - Prime [40016]
+PASS: Cross Site Scripting (Persistent) - Spider [40017]
+PASS: SQL Injection - MySQL (Time Based) [40019]
+PASS: SQL Injection - Hypersonic SQL (Time Based) [40020]
+PASS: SQL Injection - Oracle (Time Based) [40021]
+PASS: SQL Injection - PostgreSQL (Time Based) [40022]
+PASS: SQL Injection - MsSQL (Time Based) [40027]
+PASS: ELMAH Information Leak [40028]
+PASS: Trace.axd Information Leak [40029]
+PASS: .htaccess Information Leak [40032]
+PASS: .env Information Leak [40034]
+PASS: Hidden File Finder [40035]
+PASS: Spring Actuator Information Leak [40042]
+PASS: Log4Shell [40043]
+PASS: Exponential Entity Expansion (Billion Laughs Attack) [40044]
+PASS: Spring4Shell [40045]
+PASS: Remote Code Execution (React2Shell) [40048]
+PASS: Script Active Scan Rules [50000]
+PASS: Script Passive Scan Rules [50001]
+PASS: Path Traversal [6]
+PASS: Remote File Inclusion [7]
+PASS: Insecure JSF ViewState [90001]
+PASS: Java Serialization Object [90002]
+PASS: Sub Resource Integrity Attribute Missing [90003]
+PASS: Charset Mismatch [90011]
+PASS: XSLT Injection [90017]
+PASS: Server Side Code Injection [90019]
+PASS: Remote OS Command Injection [90020]
+PASS: XPath Injection [90021]
+PASS: Application Error Disclosure [90022]
+PASS: XML External Entity Attack [90023]
+PASS: Generic Padding Oracle [90024]
+PASS: SOAP Action Spoofing [90026]
+PASS: SOAP XML Injection [90029]
+PASS: WSDL File Detection [90030]
+PASS: Loosely Scoped Cookie [90033]
+PASS: Cloud Metadata Potentially Exposed [90034]
+PASS: Server Side Template Injection [90035]
+PASS: Server Side Template Injection (Blind) [90036]
+PASS: Remote OS Command Injection (Time Based) [90037]
+SKIP: Cross Site Scripting (DOM Based) [40026]
+WARN-NEW: A Server Error response code was returned by the server [100000] x 4 
+	http://host.docker.internal:18001/claims/1006488474724556685 (500 Internal Server Error)
+	http://host.docker.internal:18001/claims?status=%28%29+%7B+%3A%3B%7D%3B+echo+%27x-powered-by%3A+ShellShock-Vulnerable%27 (500 Internal Server Error)
+	http://host.docker.internal:18001/auth/login (500 Internal Server Error)
+	http://host.docker.internal:18001/claims (500 Internal Server Error)
+WARN-NEW: X-Content-Type-Options Header Missing [10021] x 5 
+	http://host.docker.internal:18001/health (200 OK)
+	http://host.docker.internal:18001/claims?status= (200 OK)
+	http://host.docker.internal:18001/claims (201 Created)
+	http://host.docker.internal:18001/auth/me (200 OK)
+	http://host.docker.internal:18001/openapi.json (200 OK)
+WARN-NEW: HTTP Only Site [10106] x 1 
+	http://host.docker.internal:18001/auth/login (0)
+WARN-NEW: Cross Site Scripting Weakness (Persistent in JSON Response) [40014] x 1 
+	http://host.docker.internal:18001/claims?status= (200 OK)
+FAIL-NEW: SQL Injection [40018] x 1 
+	http://host.docker.internal:18001/claims?status=%27 (500 Internal Server Error)
+FAIL-NEW: 1	FAIL-INPROG: 0	WARN-NEW: 4	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 109
+Reports: build/dast/vulnerable.json and build/dast/vulnerable.html
+/bin/sh: line 1: 23172 Terminated: 15          ( while true; do
+    kubectl --context kind-owasp-gated-release -n claims-$app port-forward svc/claims-api $port:8000 > /dev/null 2>&1; sleep 1;
+done )
+=== hardened: reseed, port-forward :18002, scan
+Logged in as alice; scanning http://host.docker.internal:18002 with ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+2026-12-29 17:03:32,734 Number of Imported URLs: 12
+Total of 162 URLs
+PASS: Directory Browsing [0]
+PASS: Vulnerable JS Library (Powered by Retire.js) [10003]
+PASS: Swagger UI Secret & Vulnerability Detector [100043]
+PASS: In Page Banner Information Leak [10009]
+PASS: Cookie No HttpOnly Flag [10010]
+PASS: Cookie Without Secure Flag [10011]
+PASS: Re-examine Cache-control Directives [10015]
+PASS: Cross-Domain JavaScript Source File Inclusion [10017]
+PASS: Content-Type Header Missing [10019]
+PASS: Anti-clickjacking Header [10020]
+PASS: X-Content-Type-Options Header Missing [10021]
+PASS: Information Disclosure - Debug Error Messages [10023]
+PASS: Information Disclosure - Sensitive Information in URL [10024]
+PASS: Information Disclosure - Sensitive Information in HTTP Referrer Header [10025]
+PASS: Information Disclosure - Suspicious Comments [10027]
+PASS: Off-site Redirect [10028]
+PASS: Cookie Poisoning [10029]
+PASS: User Controllable Charset [10030]
+PASS: User Controllable HTML Element Attribute (Potential XSS) [10031]
+PASS: Viewstate [10032]
+PASS: Directory Browsing [10033]
+PASS: Heartbleed OpenSSL Vulnerability (Indicative) [10034]
+PASS: Strict-Transport-Security Header [10035]
+PASS: HTTP Server Response Header [10036]
+PASS: Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s) [10037]
+PASS: Content Security Policy (CSP) Header Not Set [10038]
+PASS: X-Backend-Server Header Information Leak [10039]
+PASS: Secure Pages Include Mixed Content [10040]
+PASS: HTTP to HTTPS Insecure Transition in Form Post [10041]
+PASS: HTTPS to HTTP Insecure Transition in Form Post [10042]
+PASS: User Controllable JavaScript Event (XSS) [10043]
+PASS: Big Redirect Detected (Potential Sensitive Information Leak) [10044]
+PASS: Source Code Disclosure - /WEB-INF Folder [10045]
+PASS: HTTPS Content Available via HTTP [10047]
+PASS: Remote Code Execution - Shell Shock [10048]
+PASS: Retrieved from Cache [10050]
+PASS: X-ChromeLogger-Data (XCOLD) Header Information Leak [10052]
+PASS: Cookie without SameSite Attribute [10054]
+PASS: CSP [10055]
+PASS: X-Debug-Token Information Leak [10056]
+PASS: Username Hash Found [10057]
+PASS: GET for POST [10058]
+PASS: X-AspNet-Version Response Header [10061]
+PASS: PII Disclosure [10062]
+PASS: Timestamp Disclosure [10096]
+PASS: Hash Disclosure [10097]
+PASS: Cross-Domain Misconfiguration [10098]
+PASS: User Agent Fuzzer [10104]
+PASS: Weak Authentication Method [10105]
+PASS: Reverse Tabnabbing [10108]
+PASS: Modern Web Application [10109]
+PASS: Authentication Request Identified [10111]
+PASS: Session Management Response Identified [10112]
+PASS: Verification Request Identified [10113]
+PASS: Script Served From Malicious Domain (polyfill) [10115]
+PASS: ZAP is Out of Date [10116]
+PASS: Absence of Anti-CSRF Tokens [10202]
+PASS: Private IP Disclosure [2]
+PASS: Heartbleed OpenSSL Vulnerability [20015]
+PASS: Source Code Disclosure - CVE-2012-1823 [20017]
+PASS: Remote Code Execution - CVE-2012-1823 [20018]
+PASS: External Redirect [20019]
+PASS: Server Side Technology Version with Known Vulnerabilities [20020]
+PASS: Session ID in URL Rewrite [3]
+PASS: Buffer Overflow [30001]
+PASS: Format String Error [30002]
+PASS: CRLF Injection [40003]
+PASS: Parameter Tampering [40008]
+PASS: Server Side Include [40009]
+PASS: Cross Site Scripting (Reflected) [40012]
+PASS: Cross Site Scripting (Persistent) - Prime [40016]
+PASS: Cross Site Scripting (Persistent) - Spider [40017]
+PASS: SQL Injection [40018]
+PASS: SQL Injection - MySQL (Time Based) [40019]
+PASS: SQL Injection - Hypersonic SQL (Time Based) [40020]
+PASS: SQL Injection - Oracle (Time Based) [40021]
+PASS: SQL Injection - PostgreSQL (Time Based) [40022]
+PASS: SQL Injection - MsSQL (Time Based) [40027]
+PASS: ELMAH Information Leak [40028]
+PASS: Trace.axd Information Leak [40029]
+PASS: .htaccess Information Leak [40032]
+PASS: .env Information Leak [40034]
+PASS: Hidden File Finder [40035]
+PASS: Spring Actuator Information Leak [40042]
+PASS: Log4Shell [40043]
+PASS: Exponential Entity Expansion (Billion Laughs Attack) [40044]
+PASS: Spring4Shell [40045]
+PASS: Remote Code Execution (React2Shell) [40048]
+PASS: Script Active Scan Rules [50000]
+PASS: Script Passive Scan Rules [50001]
+PASS: Path Traversal [6]
+PASS: Remote File Inclusion [7]
+PASS: Insecure JSF ViewState [90001]
+PASS: Java Serialization Object [90002]
+PASS: Sub Resource Integrity Attribute Missing [90003]
+PASS: Charset Mismatch [90011]
+PASS: XSLT Injection [90017]
+PASS: Server Side Code Injection [90019]
+PASS: Remote OS Command Injection [90020]
+PASS: XPath Injection [90021]
+PASS: Application Error Disclosure [90022]
+PASS: XML External Entity Attack [90023]
+PASS: Generic Padding Oracle [90024]
+PASS: SOAP Action Spoofing [90026]
+PASS: SOAP XML Injection [90029]
+PASS: WSDL File Detection [90030]
+PASS: Loosely Scoped Cookie [90033]
+PASS: Cloud Metadata Potentially Exposed [90034]
+PASS: Server Side Template Injection [90035]
+PASS: Server Side Template Injection (Blind) [90036]
+PASS: Remote OS Command Injection (Time Based) [90037]
+SKIP: Cross Site Scripting (DOM Based) [40026]
+WARN-NEW: HTTP Only Site [10106] x 1 
+	http://host.docker.internal:18002/auth/login (0)
+WARN-NEW: Cross Site Scripting Weakness (Persistent in JSON Response) [40014] x 1 
+	http://host.docker.internal:18002/claims (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 2	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 111
+Reports: build/dast/hardened.json and build/dast/hardened.html
+/bin/sh: line 1: 23254 Terminated: 15          ( while true; do
+    kubectl --context kind-owasp-gated-release -n claims-$app port-forward svc/claims-api $port:8000 > /dev/null 2>&1; sleep 1;
+done )
+OUT=build/dast python3 scripts/dast_report.py vulnerable hardened
+
+=== vulnerable: 1 High, 1 Medium, 3 Low, 3 Info ===
+Risk    Rule   URLs  Alert
+High    40018     1  SQL Injection
+Medium  10106     1  HTTP Only Site
+Low     100000    4  A Server Error response code was returned by the server
+Low     40014     1  Cross Site Scripting Weakness (Persistent in JSON Response)
+Low     10021     5  X-Content-Type-Options Header Missing
+Info    100000  144  A Client Error response code was returned by the server
+Info    10111     1  Authentication Request Identified
+Info    10104     5  User Agent Fuzzer
+
+=== hardened: 0 High, 1 Medium, 1 Low, 3 Info ===
+Risk    Rule   URLs  Alert
+Medium  10106     1  HTTP Only Site
+Low     40014     1  Cross Site Scripting Weakness (Persistent in JSON Response)
+Info    100000  149  A Client Error response code was returned by the server
+Info    10111     1  Authentication Request Identified
+Info    10104     5  User Agent Fuzzer
+OUT=build/dast python3 scripts/dast_gate.py
+vulnerable  must raise SQL Injection (F05) [40018]: found
+hardened    Medium [10106] HTTP Only Site: accepted (HTTP Only Site)
+hardened    Low    [40014] Cross Site Scripting Weakness (Persistent in JSON Response): accepted (Cross Site Scripting Weakness (Persistent in JSON Response))
+
+DAST gate passed: the planted SQL injection is found in the vulnerable app; the hardened app has no High, no server errors, nothing unaccepted.
+== end 2026-12-29T17:03:46Z  PASS  98s
+
+================================================================
+== V1 hardened db readinessProbe (running Deployment): kubectl --context kind-owasp-gated-release -n claims-hardened get deploy db -o jsonpath='{.spec.template.spec.containers[0].readinessProbe}{"\n"}'
+== start 2026-12-29T17:03:46Z
+================================================================
+{"exec":{"command":["pg_isready","-h","127.0.0.1","-U","claims","-d","claims"]},"failureThreshold":3,"periodSeconds":5,"successThreshold":1,"timeoutSeconds":1}
+== end 2026-12-29T17:03:46Z  PASS  0s
+
+================================================================
+== V2 Argo CD synced revision: kubectl --context kind-owasp-gated-release -n argocd get application claims-hardened -o jsonpath='{.status.sync.status} {.status.health.status} {.status.sync.revision}{"\n"}'
+== start 2026-12-29T17:03:46Z
+================================================================
+Synced Healthy 0e6a01423e1d21c5b03f5de0ddfbbba6802affc1
+== end 2026-12-29T17:03:46Z  PASS  0s
+
+== Final state 2026-12-29T17:03:46Z
+-- kubectl get pods -A
+NAMESPACE            NAME                                                        READY   STATUS    RESTARTS   AGE
+argocd               argocd-application-controller-0                             1/1     Running   0          4m28s
+argocd               argocd-applicationset-controller-7fc94bb4dc-mvk9f           1/1     Running   0          4m28s
+argocd               argocd-dex-server-5fdbff7ccd-cwhgc                          1/1     Running   0          4m28s
+argocd               argocd-notifications-controller-84ccb4fc7d-w27hm            1/1     Running   0          4m28s
+argocd               argocd-redis-7898f4449f-8kdq7                               1/1     Running   0          4m28s
+argocd               argocd-repo-server-7444dd69d5-b8c79                         1/1     Running   0          4m28s
+argocd               argocd-server-75c5b8c6d8-67kjq                              1/1     Running   0          4m28s
+claims-hardened      claims-api-7794f9bd84-vkxpz                                 1/1     Running   0          2m47s
+claims-hardened      db-6455dd4b4b-pgtqc                                         1/1     Running   0          2m49s
+claims-vulnerable    claims-api-79cd97865d-4r84d                                 1/1     Running   0          106s
+claims-vulnerable    db-7cbdd6df68-9mzcr                                         1/1     Running   0          106s
+kube-system          coredns-559f6c778d-cwlc7                                    1/1     Running   0          5m55s
+kube-system          coredns-559f6c778d-v7qnx                                    1/1     Running   0          5m55s
+kube-system          etcd-owasp-gated-release-control-plane                      1/1     Running   0          6m1s
+kube-system          kindnet-6vmd8                                               1/1     Running   0          5m54s
+kube-system          kindnet-ndcsz                                               1/1     Running   0          5m55s
+kube-system          kindnet-trj6z                                               1/1     Running   0          5m54s
+kube-system          kube-apiserver-owasp-gated-release-control-plane            1/1     Running   0          6m1s
+kube-system          kube-controller-manager-owasp-gated-release-control-plane   1/1     Running   0          6m1s
+kube-system          kube-proxy-fv6cg                                            1/1     Running   0          5m54s
+kube-system          kube-proxy-gsztp                                            1/1     Running   0          5m55s
+kube-system          kube-proxy-rgckp                                            1/1     Running   0          5m54s
+kube-system          kube-scheduler-owasp-gated-release-control-plane            1/1     Running   0          6m1s
+kyverno              kyverno-admission-controller-8447fbd4d4-zkgzz               1/1     Running   0          5m21s
+kyverno              kyverno-background-controller-7489fd7988-h99pw              1/1     Running   0          5m40s
+kyverno              kyverno-cleanup-controller-5b99ccbbb5-npknt                 1/1     Running   0          5m40s
+kyverno              kyverno-reports-controller-594d5d588c-cbh47                 1/1     Running   0          5m40s
+local-path-storage   local-path-provisioner-75f7fc7dc5-j9l7g                     1/1     Running   0          5m55s
+monitoring           alertmanager-kps-alertmanager-0                             2/2     Running   0          2m30s
+monitoring           kps-operator-7d45dbb6b6-4pvbd                               1/1     Running   0          2m33s
+monitoring           monitoring-grafana-64d788776c-rxrfp                         3/3     Running   0          2m33s
+monitoring           monitoring-kube-state-metrics-6d96cdfc79-2wgnw              1/1     Running   0          2m33s
+monitoring           prometheus-kps-prometheus-0                                 2/2     Running   0          2m30s
+-- hardened claims-api image (spec, running imageID)
+ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7
+claims-api-7794f9bd84-vkxpz  ghcr.io/lucien95/owasp-gated-release/claims-api@sha256:bd0ef5b131082f0af5bfa6febd401bf9a0c94b2d550443d99203fa537166b8f7
+-- policies and exceptions
+NAME                                                                     AGE     READY
+validatingpolicy.policies.kyverno.io/disallow-root-and-privileged        4m30s   true
+validatingpolicy.policies.kyverno.io/only-argocd-changes-hardened-app    4m35s   true
+validatingpolicy.policies.kyverno.io/require-requests-and-memory-limit   4m35s   true
+
+NAME                                                                        AGE     READY
+imagevalidatingpolicy.policies.kyverno.io/verify-hardened-image-signature   4m35s   true
+NAMESPACE           NAME                 AGE
+policy-exceptions   vulnerable-fixture   4m35s
+-- git status --short (after the run)
+ M .gitignore
+ M Makefile
+ M README.md
+?? docs/RETROSPECTIVE.md
+-- DAST reports (git-ignored)
+hardened.html
+hardened.json
+rules.conf
+vulnerable.html
+vulnerable.json
+ALL STEPS PASSED

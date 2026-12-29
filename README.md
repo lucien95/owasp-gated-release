@@ -66,20 +66,13 @@ Prerequisites: Docker, [kind](https://kind.sigs.k8s.io/), Helm, Python 3, and **
    make monitoring  # Prometheus, Alertmanager, Grafana and the Kyverno alerts
    ```
 
-2. The vulnerable app, by hand as in [Chapter 1](docs/learn/ch-01-meet-the-vulnerable-app.md) (Steps 4a and 4b), with its database password created before the pods can start:
+2. The vulnerable app, deployed as [Chapter 1](docs/learn/ch-01-meet-the-vulnerable-app.md) does by hand (Steps 4a and 4b), then seeded:
 
    ```sh
-   docker build -t claims-api:vulnerable apps/vulnerable
-   kind load docker-image claims-api:vulnerable --name owasp-gated-release
-   kubectl apply -f infrastructure/k8s/vulnerable --context kind-owasp-gated-release
-   make secrets
-   kubectl rollout status deploy/db -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
-   kubectl rollout status deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release --timeout=120s
-   # The vulnerable db deliberately has no readiness probe (see Chapter 1), so "rolled out" does not
-   # mean Postgres is accepting connections. Wait for Postgres itself over TCP, for at most 180 s:
-   sh -c 'end=$(( $(date +%s) + 180 )); until kubectl --context kind-owasp-gated-release exec -n claims-vulnerable deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$(date +%s)" -lt "$end" ] || { echo "Postgres not ready after 180 s"; exit 1; }; sleep 2; done'
-   kubectl exec deploy/claims-api -n claims-vulnerable --context kind-owasp-gated-release -- python -m app.seed
+   make vulnerable  # build, kind load, namespace, make secrets, apply, wait for Postgres, seed
    ```
+
+   Its database deliberately has no readiness probe (Chapter 1), so `make vulnerable` waits for Postgres itself before seeding.
 
 3. Scan both apps with OWASP ZAP, logged in. This needs both apps running:
 

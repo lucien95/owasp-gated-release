@@ -15,7 +15,7 @@ KPS_CHART_SHA256 := 7a77015553da1cf6167136a58873d3d421886eedfc97bc36e764f94cbe63
 MON_DIR := infrastructure/k8s/monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status kyverno policies argocd monitoring release secrets hardened dast alerts
+.PHONY: help up down status kyverno policies argocd monitoring release secrets vulnerable hardened dast alerts
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
@@ -83,6 +83,23 @@ secrets: ## Create the database password as a Secret in the cluster (random, nev
 			--from-literal=password="$$(openssl rand -hex 24)"; \
 	fi
 
+VULN_DIR := infrastructure/k8s/vulnerable
+
+vulnerable: ## Build, load, deploy and seed the vulnerable app, as Chapter 1 does by hand (Steps 4a, 4b)
+	@# The fixture itself (apps/vulnerable, $(VULN_DIR)) stays exactly as Chapter 1 documents it.
+	docker build -t claims-api:vulnerable apps/vulnerable
+	kind load docker-image claims-api:vulnerable --name $(CLUSTER)
+	@# Namespace first, then the database password (make secrets), then the workloads that read it.
+	$(KUBECTL) apply -f $(VULN_DIR)/00-namespace.yaml
+	@$(MAKE) --no-print-directory secrets
+	$(KUBECTL) apply -f $(VULN_DIR)/
+	$(KUBECTL) rollout status deploy/db -n claims-vulnerable --timeout=120s
+	$(KUBECTL) rollout status deploy/claims-api -n claims-vulnerable --timeout=120s
+	@# The vulnerable db deliberately has no readiness probe (Chapter 1), so "rolled out" does not
+	@# mean Postgres accepts connections (fresh-cluster run 4). Wait for it over TCP, at most 180 s.
+	end=$$(( $$(date +%s) + 180 )); until $(KUBECTL) exec -n claims-vulnerable deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$$(date +%s)" -lt "$$end" ] || { echo "Postgres not ready after 180 s"; exit 1; }; sleep 2; done
+	$(KUBECTL) exec -n claims-vulnerable deploy/claims-api -- python -m app.seed
+
 HARDENED_DIR := infrastructure/k8s/hardened
 KUBECTL      := kubectl --context kind-$(CLUSTER)
 
@@ -111,7 +128,11 @@ hardened: ## Create the hardened app's generated secrets and seed it; Argo CD de
 	end=$$(( $$(date +%s) + 180 )); until $(KUBECTL) exec -n claims-hardened deploy/db -- pg_isready -h 127.0.0.1 -U claims -d claims; do [ "$$(date +%s)" -lt "$$end" ] || { echo "Postgres not ready over TCP after 180 s"; exit 1; }; sleep 2; done
 	$(KUBECTL) exec -n claims-hardened deploy/claims-api -- python -m app.seed
 
+DAST_OUT := build/dast
+
 dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
+	@# Reports go to $(DAST_OUT)/ (git-ignored), so a local scan never rewrites the committed
+	@# Chapter 8 evidence in docs/evidence/ch-08/zap/. CI sets its own OUT.
 	@# The port-forward is restarted in a loop: kubectl port-forward exits after some
 	@# upstream errors, which happened mid-scan on the vulnerable app (run #2).
 	@for app in vulnerable hardened; do \
@@ -120,12 +141,12 @@ dast: ## Scan both running apps with OWASP ZAP, logged in (Chapter 8, ADR-0011)
 		$(KUBECTL) -n claims-$$app exec deploy/claims-api -- python -m app.seed >/dev/null; \
 		( while true; do $(KUBECTL) -n claims-$$app port-forward svc/claims-api $$port:8000 >/dev/null 2>&1; sleep 1; done ) & pf=$$!; \
 		sleep 3; \
-		./scripts/dast.sh $$app http://127.0.0.1:$$port http://host.docker.internal:$$port || { kill $$pf; pkill -f "port-forward svc/claims-api $$port:8000"; exit 1; }; \
+		OUT=$(DAST_OUT) ./scripts/dast.sh $$app http://127.0.0.1:$$port http://host.docker.internal:$$port || { kill $$pf; pkill -f "port-forward svc/claims-api $$port:8000"; exit 1; }; \
 		kill $$pf; pkill -f "port-forward svc/claims-api $$port:8000" || true; \
 		$(KUBECTL) -n claims-$$app exec deploy/claims-api -- python -m app.seed >/dev/null; \
 	done
-	python3 scripts/dast_report.py vulnerable hardened
-	python3 scripts/dast_gate.py
+	OUT=$(DAST_OUT) python3 scripts/dast_report.py vulnerable hardened
+	OUT=$(DAST_OUT) python3 scripts/dast_gate.py
 
 alerts: ## List the alerts Alertmanager holds right now (Chapter 10)
 	@./scripts/alerts.sh
