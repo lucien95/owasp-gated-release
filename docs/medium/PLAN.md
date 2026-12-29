@@ -4,7 +4,7 @@ Thirteen articles on the maintainer's own Medium profile, [medium.com/@tanyiluci
 
 ## How each article is made
 
-1. The canonical source is the GitHub page: the chapter page in `docs/learn/` for articles 3–13, `docs/architecture/README.md` for article 1 and `docs/evidence/release/fresh-cluster-summary.md` for article 2. Every article has a draft in `docs/medium/` (`NN-<name>.md`), written from its canonical page; the draft's front matter holds the title options, SEO title and description, story link and topics.
+1. Every article has a draft in `docs/medium/` (`NN-<name>.md`), and the canonical link is that draft's own GitHub page. The draft is written from a source page: the chapter page in `docs/learn/` for articles 3–13, `docs/architecture/README.md` for article 1 and `docs/evidence/release/fresh-cluster-summary.md` for article 2. Its front matter holds the title options, SEO title and description, story link and topics. A draft must be merged to `main` before its build passes, because the canonical page has to exist.
 2. Build the paste-ready page with `make medium CH=<page>`. It writes `build/medium/<page>.html` (git-ignored) and prints what may not survive the paste.
 3. Open the page in a browser, select all, copy, and paste into a new Medium story.
 4. In the story settings, set the canonical link to the GitHub URL under the subtitle, and (More settings → Advanced Settings) the custom story link and the SEO title and description that `make medium` prints.
@@ -24,7 +24,7 @@ Status of each article:
 - **SCHEDULED**: only after the maintainer has confirmed the schedule in Medium.
 - **PLANNED**: everything else.
 
-The videos are in the git-ignored `media/` folder, and none is published yet. Each article names the final edit that matches it. The YouTube channel link is not yet in the repository: drafts carry `TODO-youtube-channel-url`, and `make medium` reports it.
+The videos are in the git-ignored `media/` folder, and none is published yet. Each article names the final edit that matches it. Drafts link the channel, https://www.youtube.com/@luckylucci-dev.
 
 ## The articles
 
@@ -32,7 +32,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 - **Live:** https://medium.com/p/7788fde8cba4
 
-- **Draft:** [`01-overview.md`](01-overview.md). Canonical: `docs/architecture/README.md`.
+- **Draft:** [`01-overview.md`](01-overview.md). Source: `docs/architecture/README.md`. Canonical: the draft. (The live story was published with the architecture README as its canonical link.)
 - **Hook:** How one commit becomes a running pod in a deliberately vulnerable lab, and the four places where it can be stopped.
 - **Evidence:**
   - `docs/architecture/img/architecture.svg` (Lucid; Medium gets `architecture@2x.png`). The trust-boundary and monitoring diagrams belong to articles 7 (Ch 4) and 13 (Ch 10), to be drawn in Lucid later.
@@ -45,7 +45,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 2. Kubernetes said ready. It wasn't. — PLANNED 2026-12-30 09:00 ET
 
-- **Draft:** [`02-ready-is-not-ready.md`](02-ready-is-not-ready.md). Canonical: `docs/evidence/release/fresh-cluster-summary.md`.
+- **Draft:** [`02-ready-is-not-ready.md`](02-ready-is-not-ready.md). Source: `docs/evidence/release/fresh-cluster-summary.md`. Canonical: the draft.
 - **Hook:** Seven rebuilds from `make down` on the maintainer's laptop, and five times "ready" did not mean what the next step assumed. The five failures:
   - the Kyverno webhook was not serving yet;
   - a Deployment was not created yet;
@@ -60,14 +60,14 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 3. Setup and threat model (ch-00) — PLANNED 2026-12-31 09:00 ET
 
-- **Draft:** [`03-setup-and-threat-model.md`](03-setup-and-threat-model.md). Canonical: `docs/learn/ch-00-setup-and-threat-model.md`.
+- **Draft:** [`03-setup-and-threat-model.md`](03-setup-and-threat-model.md). Source: `docs/learn/ch-00-setup-and-threat-model.md`. Canonical: the draft.
 - **Hook:** A protected repository, a three-node Kubernetes cluster on a laptop for $0, and a written list of the attacks this project will stop.
 - **Evidence:** `docs/evidence/ch-00/` (Gitleaks on all files, tool versions, `kind create`, nodes, `make up`/`status`/`down`).
 - **YouTube:** only a raw clip, `ch-00/00-03-kind-create-cluster` (needs a trim); no edited episode.
 
 ### 4. Meet the vulnerable app (ch-01) — PLANNED 2027-01-01 09:00 ET
 
-- **Draft:** [`04-meet-the-vulnerable-app.md`](04-meet-the-vulnerable-app.md). Canonical: `docs/learn/ch-01-meet-the-vulnerable-app.md`.
+- **Draft:** [`04-meet-the-vulnerable-app.md`](04-meet-the-vulnerable-app.md). Source: `docs/learn/ch-01-meet-the-vulnerable-app.md`. Canonical: the draft.
 - **Hook:** Eleven planted flaws across all ten OWASP Top 10:2025 categories, broken by hand, and a basic pipeline still gives the app a green tick.
 - **Evidence:** `docs/evidence/ch-01/` (54 files, one set per step and attack), `VULNERABILITIES.md`.
 - **YouTube:** `ch-01/01-tour` (code tour) and `01-00-intro` (trailer), plus one short per attack, each with a Short: `01-05-sqli`, `-idor`, `-forge`, `-failopen`, `-debug`, `-noexp`, `-md5`, `-selfapprove`, `-rce`, `-deps`.

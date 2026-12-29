@@ -1,7 +1,7 @@
 ---
 title: Kubernetes Said Ready. It Wasn't.
-title_alt: Five Times "Ready" Did Not Mean Ready: Rebuilding a Kubernetes Lab From Scratch
-canonical: docs/evidence/release/fresh-cluster-summary.md
+title_alt: Four Times "Ready" Did Not Mean Ready: Rebuilding a Kubernetes Lab From Scratch
+canonical: docs/medium/02-ready-is-not-ready.md
 seo_title: Kubernetes Readiness Races: Five Failures From a Fresh Cluster
 seo_description: Seven rebuilds of a lab Kubernetes cluster from scratch: five failures, what "ready" really meant each time, and the fix for each one.
 slug: kubernetes-said-ready-it-wasnt
@@ -48,7 +48,7 @@ The first version of that fix put both Deployments into one command: `wait --for
 This one was not a readiness race; it was the previous fix. So before run 4, the replacement was tested in isolation, on the run-3 cluster ([lines 130–138](../evidence/release/fresh-cluster-summary.md)):
 
 - With one name and nothing created, it waited and then timed out after 10.2 seconds, with no instant `NotFound`.
-- A test Deployment created 3 seconds into a wait was refused by Kyverno, in the `default` namespace. That showed the admission policies apply cluster-wide, not only in the app namespaces.
+- A test Deployment created 3 seconds into a wait was refused by Kyverno, in the `default` namespace. That showed the workload policies apply beyond the app namespaces, including `default`. They are not cluster-wide: both exclude Kubernetes' and Kyverno's own system namespaces ([disallow-root-and-privileged.yaml](/infrastructure/k8s/policies/disallow-root-and-privileged.yaml), [require-requests-and-memory-limit.yaml](/infrastructure/k8s/policies/require-requests-and-memory-limit.yaml)).
 - With a policy-compliant test Deployment, the wait returned `condition met` at 3.6 seconds.
 
 The fix became one `wait --for=create` per Deployment ([line 126](../evidence/release/fresh-cluster-summary.md)). The option was added in kubectl v1.31.0, so that is now a stated prerequisite ([line 140](../evidence/release/fresh-cluster-summary.md)).
@@ -79,7 +79,7 @@ The probe ran `pg_isready` without `-h`, which checks Postgres's Unix socket, no
 
 Run 6 passed every step, including the DAST gate ([lines 48–70](../evidence/release/fresh-cluster-summary.md)). Run 7 passed again, with the new `make vulnerable` target and the new probe, and ended with 33 pods running and the same signed image digest as before ([lines 20–46](../evidence/release/fresh-cluster-summary.md)).
 
-One number from run 7 is worth reading carefully. The TCP wait in `make hardened` looped zero times: Postgres answered on the first try. It also looped zero times in run 6, before the probe change. The race window in run 5 was about 150 milliseconds. So two clean runs show the wait costs nothing; they do not show that the probe change alone removes the race ([line 42](../evidence/release/fresh-cluster-summary.md)). Whether the wait stays is still an open decision ([line 152](../evidence/release/fresh-cluster-summary.md)).
+One number from run 7 is worth reading carefully. The TCP wait in `make hardened` looped zero times: Postgres answered on the first try. It also looped zero times in run 6, before the probe change. The race window in run 5 was about 150 milliseconds. So two clean runs show the wait costs nothing; they do not show that the probe change alone removes the race ([line 42](../evidence/release/fresh-cluster-summary.md)). So the wait stays, as defence in depth ([line 152](../evidence/release/fresh-cluster-summary.md)).
 
 ## The pattern
 
@@ -98,6 +98,6 @@ Two parts of the story are about the process rather than Kubernetes: a fix that 
 
 Everything above, including all seven console logs, is in the repository: [the summary](../evidence/release/fresh-cluster-summary.md) and [the run logs](../evidence/release/).
 
-Video walkthroughs of the series are on [YouTube](TODO-youtube-channel-url).
+Video walkthroughs of the series are on [YouTube](https://www.youtube.com/@luckylucci-dev).
 
 The next article goes back to the beginning: Chapter 0, where the threat model was written before any application code.

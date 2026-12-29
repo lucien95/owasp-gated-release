@@ -1,7 +1,7 @@
 ---
 title: Eleven Planted Flaws, and the Pipeline Still Passed
 title_alt: A Green Pipeline Does Not Mean a Secure App
-canonical: docs/learn/ch-01-meet-the-vulnerable-app.md
+canonical: docs/medium/04-meet-the-vulnerable-app.md
 seo_title: Attacking a Deliberately Vulnerable API Across the OWASP Top 10:2025
 seo_description: A lab expense-claims API with eleven planted flaws across all ten OWASP Top 10:2025 categories, attacked by hand in Kubernetes, and a CI run that stayed green.
 slug: eleven-planted-flaws-and-the-pipeline-still-passed
@@ -23,7 +23,7 @@ The workload is an expense-claims API with three seeded users ([lines 20–26](.
 - **bob**, a manager, who may approve his team's claims but never his own;
 - **carol**, in finance, who marks approved claims paid.
 
-Expense claims were chosen because all ten OWASP categories arise naturally in them, and newcomers instantly understand the motive ([Chapter 0, line 174](../learn/ch-00-setup-and-threat-model.md), [ADR-0005](../adr/0005-expense-claims-api-as-the-workload.md)).
+Expense claims were chosen because all ten OWASP categories arise naturally in them, and newcomers instantly understand the motive ([Chapter 0, line 175](../learn/ch-00-setup-and-threat-model.md), [ADR-0005](../adr/0005-expense-claims-api-as-the-workload.md)).
 
 It runs in the cluster the way an ordinary team's first deployment might, and the chapter says plainly what is wrong with that: at this stage the manifests keep the database password in plain text in Git, run containers as root, set no CPU or memory limits, have no readiness check and no network policy ([line 462](../learn/ch-01-meet-the-vulnerable-app.md)). None of those is one of the eleven planted flaws; they are listed so that nobody mistakes them for good practice, and later chapters refuse them one by one.
 
@@ -74,6 +74,6 @@ Chapter 1 ends by writing every flaw onto one page, [`VULNERABILITIES.md`](/VULN
 
 Of the four steps the series follows, break it, catch it, fix it, prove it, Chapter 1 completes only the first ([lines 797–800](../learn/ch-01-meet-the-vulnerable-app.md)). The vulnerable app stays in the repository from here on as a known-bad fixture ([ADR-0007](../adr/0007-vulnerable-app-as-known-bad-fixture.md)): each later gate has to catch what this chapter proved ([line 507](../learn/ch-01-meet-the-vulnerable-app.md)).
 
-The full chapter, with every command, raw output and screenshot, is [on GitHub](../learn/ch-01-meet-the-vulnerable-app.md). Video walkthroughs of the attacks are on [YouTube](TODO-youtube-channel-url).
+The full chapter, with every command, raw output and screenshot, is [on GitHub](../learn/ch-01-meet-the-vulnerable-app.md). Video walkthroughs of the attacks are on [YouTube](https://www.youtube.com/@luckylucci-dev).
 
-The next article is Chapter 2: the first gates, for secrets and for the code itself, and a pipeline that has to prove its scanner still catches the planted flaws.
+The next article is Chapter 2: the first gates, for secrets and for the code itself, and a pipeline that proves on every run that its scanner still catches the planted flaws it is expected to catch.

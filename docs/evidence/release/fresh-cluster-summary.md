@@ -134,7 +134,7 @@ On the run-3 cluster, kubectl v1.38.0:
 | Test | Result |
 |---|---|
 | 1. `wait --for=create deployment/wait-probe -n default --timeout=10s`, nothing created | Waited, then `timed out waiting for the condition` after 10.2 s (rc 1). No instant `NotFound`. |
-| 2a. Same wait (30 s) in the background; after 3 s, `kubectl create deployment wait-probe --image=registry.k8s.io/pause:3.10 -n default` | Create **denied by Kyverno** in `default`: `disallow-root-and-privileged` ("Containers must not run as root…") and `require-requests-and-memory-limit` ("Every container must set resources.requests.cpu and resources.requests.memory."). Evidence that the policies are cluster-wide, not only for the app namespaces. The wait timed out at 30 s because nothing was created. |
+| 2a. Same wait (30 s) in the background; after 3 s, `kubectl create deployment wait-probe --image=registry.k8s.io/pause:3.10 -n default` | Create **denied by Kyverno** in `default`: `disallow-root-and-privileged` ("Containers must not run as root…") and `require-requests-and-memory-limit` ("Every container must set resources.requests.cpu and resources.requests.memory."). Evidence that the policies apply beyond the app namespaces, including `default`. They are not cluster-wide: both exclude `kube-system`, `kube-public`, `kube-node-lease`, `local-path-storage` and `kyverno` (`namespaceSelector` NotIn). The wait timed out at 30 s because nothing was created. |
 | 2b. Same as 2a with a policy-compliant probe (same name and image, `runAsNonRoot`, `runAsUser: 65535`, requests and a memory limit) | Created at 3.0 s; the wait returned `condition met` at 3.6 s (rc 0). Probe deleted afterwards. |
 
 `kubectl wait --for=create` was added in kubectl **v1.31.0** ([CHANGELOG-1.31](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.31.md), "Add --for=create option to kubectl wait", [PR #125868](https://github.com/kubernetes/kubernetes/pull/125868)), hence the README prerequisite.
@@ -149,7 +149,7 @@ The two Postgres TCP waits were each tested before use: on a running db they ret
 ## Follow-ups
 
 - Done in run 7: `make vulnerable` target (absorbs the step-2 wait).
-- Done in run 7: hardened db probe → `pg_isready -h 127.0.0.1` (PR #14), verified on the live cluster after merge. Still open: whether the `make hardened` wait stays as defence in depth (0 loops in runs 6 and 7; see run 7).
+- Done in run 7: hardened db probe → `pg_isready -h 127.0.0.1` (PR #14), verified on the live cluster after merge. Decided: the `make hardened` TCP wait stays as defence in depth. It costs nothing, and zero loops in runs 6 and 7 do not prove the probe change alone removes a race of about 150 ms (see run 7).
 - Done in run 7: `make dast` writes to `build/dast/` (git-ignored) instead of the committed Chapter 8 evidence.
 
 ## Files
