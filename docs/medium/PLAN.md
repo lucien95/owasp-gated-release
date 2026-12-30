@@ -43,7 +43,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - ADR-0009, ADR-0012, ADR-0013
 - **YouTube:** none. The series trailer `ch-01/01-00-intro` could link here.
 
-### 2. Kubernetes said ready. It wasn't. — PLANNED 2026-12-30 09:00 ET
+### 2. Kubernetes said ready. It wasn't. — SCHEDULED 2026-12-30 09:00 ET
 
 - **Draft:** [`02-ready-is-not-ready.md`](02-ready-is-not-ready.md). Source: `docs/evidence/release/fresh-cluster-summary.md`. Canonical: the draft.
 - **Hook:** Seven rebuilds from `make down` on the maintainer's laptop, and five times "ready" did not mean what the next step assumed. The five failures:
@@ -58,14 +58,14 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
   - `fresh-cluster-summary.md` (causes, the isolated `--for=create` tests, the PR #14 verification)
 - **YouTube:** none.
 
-### 3. Setup and threat model (ch-00) — PLANNED 2026-12-31 09:00 ET
+### 3. Setup and threat model (ch-00) — SCHEDULED 2026-12-31 09:00 ET
 
 - **Draft:** [`03-setup-and-threat-model.md`](03-setup-and-threat-model.md). Source: `docs/learn/ch-00-setup-and-threat-model.md`. Canonical: the draft.
 - **Hook:** A protected repository, a three-node Kubernetes cluster on a laptop for $0, and a written list of the attacks this project will stop.
 - **Evidence:** `docs/evidence/ch-00/` (Gitleaks on all files, tool versions, `kind create`, nodes, `make up`/`status`/`down`).
 - **YouTube:** only a raw clip, `ch-00/00-03-kind-create-cluster` (needs a trim); no edited episode.
 
-### 4. Meet the vulnerable app (ch-01) — PLANNED 2027-01-01 09:00 ET
+### 4. Meet the vulnerable app (ch-01) — SCHEDULED 2027-01-01 09:00 ET
 
 - **Draft:** [`04-meet-the-vulnerable-app.md`](04-meet-the-vulnerable-app.md). Source: `docs/learn/ch-01-meet-the-vulnerable-app.md`. Canonical: the draft.
 - **Hook:** Eleven planted flaws across all ten OWASP Top 10:2025 categories, broken by hand, and a basic pipeline still gives the app a green tick.
@@ -74,21 +74,21 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 5. Secrets and code gates (ch-02) — PLANNED 2027-01-02 09:00 ET
 
-- **Page:** `docs/learn/ch-02-secrets-and-code-gates.md`
+- **Draft:** [`05-secrets-and-code-gates.md`](05-secrets-and-code-gates.md). Source: `docs/learn/ch-02-secrets-and-code-gates.md`. Canonical: the draft.
 - **Hook:** A scanner that passes is not enough; the pipeline proves on every run that it still catches the planted flaws it should catch.
 - **Evidence:** `docs/evidence/ch-02/` (secrets run, Semgrep baseline and own rules, expected detections in CI and test).
 - **YouTube:** `ch-02/02-01-precommit`, `ch-02/02-02-semgrep` (and Shorts).
 
 ### 6. Dependencies, images and SBOM (ch-03) — PLANNED 2027-01-03 09:00 ET
 
-- **Page:** `docs/learn/ch-03-dependencies-images-sbom.md`
+- **Draft:** [`06-dependencies-images-sbom.md`](06-dependencies-images-sbom.md). Source: `docs/learn/ch-03-dependencies-images-sbom.md`. Canonical: the draft.
 - **Hook:** A dependency that is never imported still ships. Scan what is actually inside the image, and list it.
 - **Evidence:** `docs/evidence/ch-03/` (Trivy baseline, expected findings).
 - **YouTube:** `ch-03/03-01-trivy` (and Short).
 
 ### 7. Harden the cluster (ch-04) — PLANNED 2027-01-04 09:00 ET
 
-- **Page:** `docs/learn/ch-04-harden-the-cluster.md`
+- **Draft:** [`07-harden-the-cluster.md`](07-harden-the-cluster.md). Source: `docs/learn/ch-04-harden-the-cluster.md`. Canonical: the draft.
 - **Hook:** The cluster itself refuses root, privileged and unbounded pods. And it fails open, silently, when the policy engine is scaled to zero.
 - **Evidence:** `docs/evidence/ch-04/`, in particular:
   - admission tests
