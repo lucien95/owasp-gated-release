@@ -72,21 +72,21 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 - **Evidence:** `docs/evidence/ch-01/` (54 files, one set per step and attack), `VULNERABILITIES.md`.
 - **YouTube:** `ch-01/01-tour` (code tour) and `01-00-intro` (trailer), plus one short per attack, each with a Short: `01-05-sqli`, `-idor`, `-forge`, `-failopen`, `-debug`, `-noexp`, `-md5`, `-selfapprove`, `-rce`, `-deps`.
 
-### 5. Secrets and code gates (ch-02) — PLANNED 2027-01-02 09:00 ET
+### 5. Secrets and code gates (ch-02) — SCHEDULED 2027-01-02 09:00 ET
 
 - **Draft:** [`05-secrets-and-code-gates.md`](05-secrets-and-code-gates.md). Source: `docs/learn/ch-02-secrets-and-code-gates.md`. Canonical: the draft.
 - **Hook:** A scanner that passes is not enough; the pipeline proves on every run that it still catches the planted flaws it should catch.
 - **Evidence:** `docs/evidence/ch-02/` (secrets run, Semgrep baseline and own rules, expected detections in CI and test).
 - **YouTube:** `ch-02/02-01-precommit`, `ch-02/02-02-semgrep` (and Shorts).
 
-### 6. Dependencies, images and SBOM (ch-03) — PLANNED 2027-01-03 09:00 ET
+### 6. Dependencies, images and SBOM (ch-03) — SCHEDULED 2027-01-03 09:00 ET
 
 - **Draft:** [`06-dependencies-images-sbom.md`](06-dependencies-images-sbom.md). Source: `docs/learn/ch-03-dependencies-images-sbom.md`. Canonical: the draft.
 - **Hook:** A dependency that is never imported still ships. Scan what is actually inside the image, and list it.
 - **Evidence:** `docs/evidence/ch-03/` (Trivy baseline, expected findings).
 - **YouTube:** `ch-03/03-01-trivy` (and Short).
 
-### 7. Harden the cluster (ch-04) — PLANNED 2027-01-04 09:00 ET
+### 7. Harden the cluster (ch-04) — SCHEDULED 2027-01-04 09:00 ET
 
 - **Draft:** [`07-harden-the-cluster.md`](07-harden-the-cluster.md). Source: `docs/learn/ch-04-harden-the-cluster.md`. Canonical: the draft.
 - **Hook:** The cluster itself refuses root, privileged and unbounded pods. And it fails open, silently, when the policy engine is scaled to zero.
@@ -99,28 +99,28 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 8. Fix it (ch-05) — PLANNED 2027-01-05 09:00 ET
 
-- **Page:** `docs/learn/ch-05-fix-it.md`
+- **Draft:** [`08-fix-it.md`](08-fix-it.md). Source: `docs/learn/ch-05-fix-it.md`. Canonical: the draft.
 - **Hook:** Every Chapter 1 attack becomes a test that fails against the hardened app and still succeeds against the vulnerable one.
 - **Evidence:** `docs/evidence/ch-05/` (attack tests on both apps, hardened deploy, live attack replay).
 - **YouTube:** `ch-05/05-01-fix-it` (and Short).
 
 ### 9. Sign and prove (ch-06) — PLANNED 2027-01-06 09:00 ET
 
-- **Page:** `docs/learn/ch-06-sign-and-prove.md`
+- **Draft:** [`09-sign-and-prove.md`](09-sign-and-prove.md). Source: `docs/learn/ch-06-sign-and-prove.md`. Canonical: the draft.
 - **Hook:** No private key anywhere. Same pod, two images: signed is allowed, unsigned from the same repository is denied.
 - **Evidence:** `docs/evidence/ch-06/` (CI sign and verify, signed deploy, allowed vs denied).
 - **YouTube:** `ch-06/06-01-signed-vs-unsigned` (and Short).
 
 ### 10. The release decision and GitOps (ch-07) — PLANNED 2027-01-07 09:00 ET
 
-- **Page:** `docs/learn/ch-07-release-decision-and-gitops.md`
+- **Draft:** [`10-release-decision-and-gitops.md`](10-release-decision-and-gitops.md). Source: `docs/learn/ch-07-release-decision-and-gitops.md`. Canonical: the draft.
 - **Hook:** A release is a one-line pull request, and even a cluster admin cannot change the app by hand.
 - **Evidence:** `docs/evidence/ch-07/` (Argo CD install, the handover and refused bypass, change through Git, release PR).
 - **YouTube:** `ch-07/07-01-refused-vs-git` (and Short).
 
 ### 11. Test the running app (DAST) (ch-08) — PLANNED 2027-01-08 09:00 ET
 
-- **Page:** `docs/learn/ch-08-test-the-running-app.md`
+- **Draft:** [`11-test-the-running-app.md`](11-test-the-running-app.md). Source: `docs/learn/ch-08-test-the-running-app.md`. Canonical: the draft.
 - **Hook:** The first ZAP scan came back green on an app with a known SQL injection. The gate now has to find it.
 - **Evidence:** `docs/evidence/ch-08/`:
   - first scan missed
@@ -132,7 +132,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 12. Attack the pipeline (ch-09) — PLANNED 2027-01-09 09:00 ET
 
-- **Page:** `docs/learn/ch-09-attack-the-pipeline.md`
+- **Draft:** [`12-attack-the-pipeline.md`](12-attack-the-pipeline.md). Source: `docs/learn/ch-09-attack-the-pipeline.md`. Canonical: the draft.
 - **Hook:** Two attacks on my own pipeline: one failed, one got a SQL-injectable image signed. Then the gap was closed and the attack replayed.
 - **Evidence:** `docs/evidence/ch-09/`:
   - signed on a branch, denied
@@ -144,7 +144,7 @@ The videos are in the git-ignored `media/` folder, and none is published yet. Ea
 
 ### 13. Observe and operate (ch-10) — PLANNED 2027-01-10 09:00 ET
 
-- **Page:** `docs/learn/ch-10-observe-and-operate.md`
+- **Draft:** [`13-observe-and-operate.md`](13-observe-and-operate.md). Source: `docs/learn/ch-10-observe-and-operate.md`. Canonical: the draft.
 - **Hook:** The cluster tells you when its own security layer stops working: alerts fired within about two minutes (91–131 s over three drills).
 - **Evidence:** `docs/evidence/ch-10/` (install and baseline, two drills, the re-run, the Grafana screenshot).
 - **YouTube:** `ch-10/10-01-kyverno-dark-alert` (and Short).
